@@ -1,0 +1,9 @@
+
+; <<>> DiG 9.20.4-3-Debian <<>> -r +time=3 +tries=1 example.com A
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 111
+;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 0, ADDITIONAL: 1
+
+;; Query time: 15 msec
+;; SERVER: 192.168.1.1#53(192.168.1.1) (UDP)

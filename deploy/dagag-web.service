@@ -1,0 +1,50 @@
+[Unit]
+Description=D.A.G.A.G. webb (datorläget, senare admin-dashboarden)
+After=network.target
+
+[Service]
+Type=simple
+User=dagag
+Group=dagag
+UMask=0077
+EnvironmentFile=/etc/dagag/dagag.env
+ExecStart=/usr/local/bin/dagag web serve
+Restart=on-failure
+RestartSec=5
+
+# Härdning enligt CONTRACT.md 3.3 (steg 3). Verifiera med INSTALL.md B1 d.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/dagag
+RuntimeDirectory=dagag
+RuntimeDirectoryPreserve=yes
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+# AF_NETLINK behövs för `ip -j addr`. Inget IPv6 (avstängt på lådan).
+RestrictAddressFamilies=AF_INET AF_UNIX AF_NETLINK
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+MemoryMax=128M
+
+# RISKABLA PÅ armhf / Python 3.13 (ta bort EN åt gången om tjänsten inte startar, se INSTALL.md B1 d):
+#  - MemoryDenyWriteExecute: kan krascha om Python/libffi (ctypes) behöver skrivbart+körbart minne.
+#  - SystemCallFilter: ett saknat syscall på armhf (t.ex. time64-varianter) ger SIGSYS.
+#  - ProtectKernelTunables: gör /sys skrivskyddat. Webben läser bara /sys/class/net, men tas bort om det bryter.
+#  - ProtectKernelLogs / RestrictNamespaces: osannolikt, men listade för felsökning.
+MemoryDenyWriteExecute=yes
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target

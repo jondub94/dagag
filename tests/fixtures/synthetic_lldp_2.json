@@ -1,0 +1,1 @@
+{"lldp":[{"interface":[{"name":"eth0","via":"CDPv2","chassis":[{"name":[{"value":"core-sw"}]}],"port":[{"id":[{"type":"ifname","value":"Te1/0/1"}]}],"vlan":[{"vlan-id":"1","pvid":false},{"vlan-id":"30","pvid":true}]},{"name":"eth0","via":"LLDP","chassis":[{"name":[{"value":"phone-123"}]}],"port":[{"id":[{"type":"mac","value":"aa:bb:cc:dd:ee:ff"}]}]}]}]}

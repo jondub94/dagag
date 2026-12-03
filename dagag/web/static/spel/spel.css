@@ -1,0 +1,17 @@
+/* Mycel – grön monokrom CRT, samma look som D.A.G.A.G.:s datorläge. Inga externa resurser. */
+@font-face{font-family:"VT323";src:url(/pc/static/vt323.woff2) format("woff2");font-display:block}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;font-family:"VT323",ui-monospace,monospace;color:#41ff5a}
+#crt{position:relative;width:960px;height:720px;overflow:hidden;background:#020c04;
+  box-shadow:0 0 60px rgba(65,255,90,.12),inset 0 0 120px rgba(0,0,0,.85);animation:flicker 4s infinite steps(60)}
+#c{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;outline:none}
+#scan{position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0,rgba(0,0,0,0) 2px,rgba(0,0,0,.28) 3px,rgba(0,0,0,0) 4px)}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 58%,rgba(0,0,0,.55) 100%)}
+#roll{position:absolute;left:0;right:0;height:120px;top:-120px;pointer-events:none;
+  background:linear-gradient(to bottom,rgba(65,255,90,0),rgba(65,255,90,.05),rgba(65,255,90,0));animation:roll 7s linear infinite}
+@keyframes roll{to{top:100%}}
+@keyframes flicker{0%,100%{opacity:1}50%{opacity:.985}52%{opacity:.94}54%{opacity:1}}
+.ns{position:absolute;top:40%;width:100%;text-align:center;font-size:28px}
+@media (prefers-reduced-motion:reduce){#crt{animation:none}#roll{display:none}}

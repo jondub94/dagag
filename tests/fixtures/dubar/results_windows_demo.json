@@ -1,0 +1,791 @@
+{
+  "tool": "DUBAR",
+  "version": "1.4",
+  "language": "en",
+  "computer": "DEMO-PC01",
+  "symptoms": [
+    "all"
+  ],
+  "overall": "Error",
+  "facts": {
+    "Computer": "DEMO-PC01",
+    "User": "DEMO-PC01\\User",
+    "Manufacturer": "ASUSTeK COMPUTER INC.",
+    "Model": "ROG G700TF",
+    "Type": "Desktop",
+    "Windows": "Microsoft Windows 11 Home (10.0.26200, build 26200)",
+    "BIOS": "9008 (2025-01-20)",
+    "Serial number": "(hidden in demo)",
+    "Last boot": "2026-11-11 16:32",
+    "RAM": "32 GB",
+    "Entra join": "AzureAdJoined=NO, DomainJoined=NO, WorkplaceJoined=YES, Tenant="
+  },
+  "most_likely_cause": [
+    "Sound is muted: Speakers/headphones (playback)",
+    "Pending updates",
+    "Management works locally"
+  ],
+  "findings": [
+    {
+      "status": "Error",
+      "area": "Audio",
+      "title": "Sound is muted: Speakers/headphones (playback)",
+      "text": "The default device PHL 243B9 (NVIDIA High Definition Audio) is muted.",
+      "fix": "Click the sound icon at the bottom right and unmute, or press the mute key.",
+      "details": "",
+      "tags": [
+        "audio",
+        "office"
+      ],
+      "weight": 10,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "Warning",
+      "area": "Updates",
+      "title": "Pending updates",
+      "text": "3 update(s) pending, of which 2 driver(s).",
+      "fix": "Settings > Windows Update > Check for updates. Drivers are under Advanced options > Optional updates. Restart afterwards.",
+      "details": "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.463.342.0) - Current Channel (Broad)\n[Driver] ASUSTeK COMPUTER INC. Firmware Driver Update (10.1.2.9046)\n[Driver] Microsoft Corporation AudioProcessingObject Driver Update (1.0.4.55794)",
+      "tags": [
+        "audio",
+        "display",
+        "keys",
+        "slow"
+      ],
+      "weight": 9,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "Warning",
+      "area": "Sign-in and management",
+      "title": "Management works locally",
+      "text": "Last sync/activity 2026-06-11 00:12 (3,830 hours ago).",
+      "fix": "",
+      "details": "LastSync=2026-06-11 00:12",
+      "tags": [
+        "signin",
+        "office"
+      ],
+      "weight": 8,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "Warning",
+      "area": "System",
+      "title": "A restart is pending",
+      "text": "Windows is waiting for a restart to finish: files replaced at restart. Drivers and updates are not fully installed until then.",
+      "fix": "Save your work and choose Start > Power > Update and restart / Restart.",
+      "details": "",
+      "tags": [
+        "audio",
+        "display",
+        "keys",
+        "network",
+        "printer",
+        "office",
+        "slow",
+        "signin",
+        "bluetooth",
+        "camera"
+      ],
+      "weight": 8,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "Warning",
+      "area": "Manufacturer",
+      "title": "MyASUS",
+      "text": "Not found. ASUS app for drivers and updates. Without it the Fn keys for sound and brightness often don't work, even when the sliders in Windows do.",
+      "fix": "Open MyASUS > Customer Support > Live Update and install everything. No MyASUS? Get it from the Microsoft Store or asus.com/support for the model ROG G700TF.",
+      "details": "",
+      "tags": [
+        "keys",
+        "display",
+        "audio"
+      ],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "Warning",
+      "area": "Security",
+      "title": "BitLocker on C:",
+      "text": "Protection: Off, encryption: FullyDecrypted (0 %).",
+      "fix": "",
+      "details": "",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "Info",
+      "area": "Manufacturer",
+      "title": "ASUS System Control Interface",
+      "text": "(Applies to laptops - this is a desktop computer.) Not found. Controls Fn keys, brightness, keyboard backlight and power modes. Without it the Fn keys for sound and brightness often don't work, even when the sliders in Windows do.",
+      "fix": "Open MyASUS > Customer Support > Live Update and install everything. No MyASUS? Get it from the Microsoft Store or asus.com/support for the model ROG G700TF.",
+      "details": "",
+      "tags": [
+        "keys",
+        "display",
+        "audio"
+      ],
+      "weight": 9,
+      "needs_admin": false,
+      "applies_to": "laptop",
+      "not_applicable": true
+    },
+    {
+      "status": "Info",
+      "area": "Audio",
+      "title": "Default device: Microphone (recording)",
+      "text": "(A desktop computer has no microphone of its own: one comes with a headset or a webcam.) There is no default device for microphone (recording).",
+      "fix": "Settings > System > Sound: pick the right device under Output/Input. If it is missing: see the driver items in the report.",
+      "details": "",
+      "tags": [
+        "audio",
+        "office"
+      ],
+      "weight": 9,
+      "needs_admin": false,
+      "applies_to": "laptop",
+      "not_applicable": true
+    },
+    {
+      "status": "OK",
+      "area": "Performance",
+      "title": "Load right now",
+      "text": "Programs are using about 2 % of the CPU. Free memory: 55 %. Top: System (CPU) and chrome (memory).",
+      "fix": "",
+      "details": "CPU (last 3 s):\n  System: 0.4 %\n  AsusFanControlService: 0.4 %\n  chrome: 0.3 %\n  ArmouryCrate.Service: 0.2 %\n  Illustrator: 0.1 %\n  Aac3572MbHal_x86: 0.1 %\n  svchost: 0.1 %\n  ArmouryCrate.UserSessionHelper: 0.1 %\n\nMemory:\n  chrome: 2341 MB\n  Memory Compression: 2021 MB\n  svchost: 1243 MB\n  Slack: 1022 MB\n  Illustrator: 662 MB\n  msedgewebview2: 627 MB\n  OneDrive: 483 MB\n  CEPHtmlEngine: 458 MB",
+      "tags": [
+        "slow"
+      ],
+      "weight": 7,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "Info",
+      "area": "Management",
+      "title": "Policy areas applied on this computer (local)",
+      "text": "Settings areas that have values set on the computer. Compare with the policies in the management portal.",
+      "fix": "",
+      "details": "DataProtection, knobs",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "OK",
+      "area": "Updates",
+      "title": "Last installed update",
+      "text": "The last update was installed 2026-11-11 (6 days ago).",
+      "fix": "",
+      "details": "",
+      "tags": [
+        "slow"
+      ],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "Info",
+      "area": "Microsoft 365",
+      "title": "Office version and channel",
+      "text": "Version 16.0.20527.20196, Current Channel.",
+      "fix": "",
+      "details": "",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "Info",
+      "area": "Printers",
+      "title": "Installed printers",
+      "text": "4 printer(s). Default: PRINTER-01 (HP Color LaserJet MFP M277dw)",
+      "fix": "",
+      "details": "OneNote (Desktop) - port nul:, status 3, offline: False\nPRINTER-01 (HP Color LaserJet MFP M277dw) [default] - port WSD-00000000-0000-0000-0000-000000000000, status 3, offline: False\nMicrosoft Print to PDF - port PORTPROMPT:, status 3, offline: False\nAdobe PDF - port Documents\\*.pdf, status 3, offline: False",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "OK",
+      "area": "Microsoft 365",
+      "title": "OneDrive for work",
+      "text": "Signed in as user@company.com and running. Backed up to OneDrive: no.",
+      "fix": "",
+      "details": "",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "Info",
+      "area": "Microsoft 365",
+      "title": "New Teams: cache",
+      "text": "The cache is 0 MB.",
+      "fix": "",
+      "details": "",
+      "tags": [
+        "office"
+      ],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "OK",
+      "area": "Security",
+      "title": "Secure Boot",
+      "text": "On.",
+      "fix": "",
+      "details": "",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "OK",
+      "area": "Security",
+      "title": "Firewall",
+      "text": "The firewall is on for all profiles.",
+      "fix": "",
+      "details": "",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "Info",
+      "area": "Performance",
+      "title": "Programs that start automatically",
+      "text": "14 programs start automatically.",
+      "fix": "",
+      "tags": [
+        "slow"
+      ],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false,
+      "details": null
+    },
+    {
+      "status": "OK",
+      "area": "Security",
+      "title": "TPM security chip",
+      "text": "Present: True, ready: True.",
+      "fix": "",
+      "details": "",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "OK",
+      "area": "Sign-in",
+      "title": "Certificates about to expire",
+      "text": "No certificates expire within 30 days.",
+      "fix": "",
+      "details": "",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "Info",
+      "area": "Management",
+      "title": "MDM diagnostics",
+      "text": "Full MDM diagnostics saved to logs\\MDMDiagnostics.zip.",
+      "fix": "",
+      "details": "",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "Info",
+      "area": "Security",
+      "title": "Defender for Endpoint (onboarded)",
+      "text": "Not onboarded to Defender for Endpoint.",
+      "fix": "",
+      "details": "",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "OK",
+      "area": "Security",
+      "title": "Microsoft Defender Antivirus",
+      "text": "Real-time protection: on. Virus definitions are 0 days old.",
+      "fix": "",
+      "details": "",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "OK",
+      "area": "Keys",
+      "title": "Keyboard and HID devices",
+      "text": "No errors on keyboard or HID devices.",
+      "fix": "",
+      "details": "",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "OK",
+      "area": "Stability",
+      "title": "Blue screens and unexpected shutdowns",
+      "text": "0 in the last 30 days.",
+      "fix": "",
+      "details": "",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "OK",
+      "area": "Drivers",
+      "title": "Devices with errors in Device Manager",
+      "text": "No devices with a yellow warning triangle.",
+      "fix": "",
+      "details": "",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "Info",
+      "area": "Display",
+      "title": "Brightness can be controlled",
+      "text": "Desktop with external monitor: brightness is normally set with the buttons on the monitor.",
+      "fix": "",
+      "details": "Displays: PHL 243B9, PHL 243B9",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "OK",
+      "area": "Display",
+      "title": "Correct graphics driver",
+      "text": "A proper graphics driver is installed.",
+      "fix": "",
+      "details": "NVIDIA GeForce RTX 5070 - driver 32.0.15.9649 (2026-05-05)",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "OK",
+      "area": "System",
+      "title": "Disk health",
+      "text": "The disk reports as healthy.",
+      "fix": "",
+      "details": "SLEG-860-1TBI-S58 (SSD): Healthy - wear 0 %, temp 35 C, uncorrected read errors \nSanDisk Cruzer Blade (Unspecified): Healthy - wear 0 %, temp 0 C, uncorrected read errors ",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "OK",
+      "area": "System",
+      "title": "Free disk space on C:",
+      "text": "296 GB free of 929 GB (32 %).",
+      "fix": "",
+      "details": "",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "Info",
+      "area": "Services",
+      "title": "Overview of important services",
+      "text": "Status of the services this tool cares about.",
+      "fix": "",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false,
+      "details": null
+    },
+    {
+      "status": "OK",
+      "area": "System",
+      "title": "Clock is correct",
+      "text": "The clock is correct (off by 1 s). Time zone: (UTC+01:00) Amsterdam, Berlin, Bern, Rome, Stockholm, Vienna",
+      "fix": "",
+      "details": "",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "Info",
+      "area": "Display",
+      "title": "Adaptive brightness",
+      "text": "(Applies to laptops - this is a desktop computer.) Adaptive brightness: plugged in off, on battery off. When it's on, the screen can change brightness by itself.",
+      "fix": "",
+      "details": "",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": "laptop",
+      "not_applicable": true
+    },
+    {
+      "status": "OK",
+      "area": "Privacy",
+      "title": "Camera access for apps",
+      "text": "Apps are allowed to use it.",
+      "fix": "",
+      "details": "Policy: \nDevice: Allow\nUser: Allow\nDesktop apps: Allow",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "OK",
+      "area": "System",
+      "title": "Not restarted in a long time",
+      "text": "Last restart 5.9 days ago.",
+      "fix": "",
+      "details": "",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "Info",
+      "area": "Display",
+      "title": "External monitors",
+      "text": "2 external monitor(s) connected.",
+      "fix": "",
+      "details": "Monitors:\n  PHL 243B9 - HDMI\n  PHL 243B9 - DisplayPort\nDocks / Thunderbolt / DisplayLink:\n",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "OK",
+      "area": "Privacy",
+      "title": "Microphone access for apps",
+      "text": "Apps are allowed to use it.",
+      "fix": "",
+      "details": "Policy: \nDevice: Allow\nUser: Allow\nDesktop apps: Allow",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "OK",
+      "area": "Audio",
+      "title": "Sound card present",
+      "text": "3 audio device(s) found.",
+      "fix": "",
+      "details": "Realtek High Definition Audio: OK\nNVIDIA High Definition Audio: OK\nNVIDIA Virtual Audio Device (Wave Extensible) (WDM): OK",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "OK",
+      "area": "Camera",
+      "title": "Camera found",
+      "text": "PRINTER-01 (HP Color LaserJet MFP M277dw)",
+      "fix": "",
+      "details": "",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "Info",
+      "area": "Bluetooth",
+      "title": "Paired devices",
+      "text": "0 paired device(s).",
+      "fix": "Settings > Bluetooth & devices > Add device.",
+      "details": "",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "OK",
+      "area": "Bluetooth",
+      "title": "Bluetooth adapter",
+      "text": "Found: Realtek Bluetooth Adapter.",
+      "fix": "",
+      "details": "",
+      "tags": [],
+      "weight": 5,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    },
+    {
+      "status": "Info",
+      "area": "Keys",
+      "title": "Fn lock",
+      "text": "(Applies to laptops - this is a desktop computer.) Fn lock cannot be read from Windows. If the sliders in Windows work but the keys do not, it is usually Fn lock or the manufacturer's driver.",
+      "fix": "Try Fn + Esc (ASUS, Dell, Lenovo) or Fn + Shift/Ctrl (HP) and test the keys again.",
+      "details": "",
+      "tags": [
+        "keys"
+      ],
+      "weight": 3,
+      "needs_admin": false,
+      "applies_to": "laptop",
+      "not_applicable": true
+    },
+    {
+      "status": "Info",
+      "area": "Sign-in",
+      "title": "Windows Hello / PIN",
+      "text": "Windows Hello (PIN) is not set up for this user. If your organization requires it, sign-in prompts can keep coming back.",
+      "fix": "Settings > Accounts > Sign-in options > PIN (Windows Hello) > Set up.",
+      "details": "",
+      "tags": [
+        "signin"
+      ],
+      "weight": 3,
+      "needs_admin": false,
+      "applies_to": null,
+      "not_applicable": false
+    }
+  ],
+  "detected": {
+    "identity": "entra_registered",
+    "management": "other",
+    "device": "desktop",
+    "management_server": "Deploy Authority",
+    "cloud": [
+      "m365"
+    ]
+  },
+  "ladders": [
+    {
+      "id": "network",
+      "title": "Network",
+      "failed_at": null,
+      "cause": null,
+      "unknown_cause": false,
+      "related": [],
+      "steps": [
+        {
+          "id": "net.1",
+          "title": "Network adapter up",
+          "status": "ok",
+          "text": "Using WiFi (Wi-Fi).",
+          "raw": "Judged: WiFi (Realtek 8851BE Wireless LAN WiFi 6 PCI-E NIC), default route metric 55\nOther adapters: Ethernet (Realtek PCIe 2.5GbE Family Controller, Disconnected), IPv4 169.254.118.70, no default route; Bluetooth Network Connection (Bluetooth Device (Personal Area Network), Disconnected), IPv4 169.254.184.155, no default route",
+          "patterns_checked": [
+            "net-wifi-off"
+          ]
+        },
+        {
+          "id": "net.2",
+          "title": "Connected",
+          "status": "ok",
+          "text": "Connected to the Wi-Fi network OFFICE-WIFI, signal 100 %.",
+          "raw": "SSID OFFICE-WIFI, signal 100 %",
+          "patterns_checked": []
+        },
+        {
+          "id": "net.3",
+          "title": "Valid IP address",
+          "status": "ok",
+          "text": "Valid IP address 192.168.1.45.",
+          "raw": "WiFi: IPv4 192.168.1.45/23, AddressState Preferred, PrefixOrigin Dhcp",
+          "patterns_checked": [
+            "net-ip-conflict",
+            "net-apipa",
+            "net-static-ip-wifi"
+          ]
+        },
+        {
+          "id": "net.4",
+          "title": "Router answers",
+          "status": "ok",
+          "text": "The router 192.168.1.1 answers.",
+          "raw": "Gateway 192.168.1.1, MAC AA-BB-CC-00-11-22, ping not used",
+          "patterns_checked": [
+            "net-static-wrong-subnet"
+          ]
+        },
+        {
+          "id": "net.5",
+          "title": "Name lookup (DNS)",
+          "status": "ok",
+          "text": "DNS works.",
+          "raw": "www.msftconnecttest.com: OK",
+          "patterns_checked": [
+            "net-dns-fail"
+          ]
+        },
+        {
+          "id": "net.6",
+          "title": "Reaches the internet",
+          "status": "ok",
+          "text": "The internet answers.",
+          "raw": "http://www.msftconnecttest.com/connecttest.txt: HTTP 200 (expected)",
+          "patterns_checked": [
+            "net-captive-portal"
+          ]
+        },
+        {
+          "id": "net.7",
+          "title": "Reaches the organization's services",
+          "status": "ok",
+          "text": "All known services respond.",
+          "raw": "Sign-in (Entra) (login.microsoftonline.com): OK\nOutlook (outlook.office365.com): OK\nTeams (teams.microsoft.com): OK\nSharePoint/OneDrive (www.office.com): OK\nIntune (enrollment.manage.microsoft.com): OK",
+          "patterns_checked": [
+            "net-proxy-vpn"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "identity",
+      "title": "Sign-in and management",
+      "failed_at": null,
+      "cause": null,
+      "unknown_cause": false,
+      "related": [],
+      "steps": [
+        {
+          "id": "id.1",
+          "title": "Signed-in account",
+          "status": "ok",
+          "text": "Signed in as DEMO-PC01\\User (Entra registered).",
+          "raw": "RunAs=DEMO-PC01\\User; type=entra_registered",
+          "patterns_checked": [
+            "idm-wrong-account"
+          ]
+        },
+        {
+          "id": "id.2",
+          "title": "Joined to an organization",
+          "status": "ok",
+          "text": "Microsoft Entra registered: the work account is added under Access work or school (typical for personal devices and Windows Home).",
+          "raw": "AzureAdJoined=NO; DomainJoined=NO; WorkplaceJoined=YES; Tenant=",
+          "patterns_checked": [
+            "idm-intune-mdm-only"
+          ]
+        },
+        {
+          "id": "id.3",
+          "title": "Managed centrally",
+          "status": "ok",
+          "text": "Managed by MDM (unknown vendor) (Deploy Authority).",
+          "raw": "management=other; server=Deploy Authority",
+          "patterns_checked": [
+            "idm-intune-stale"
+          ]
+        },
+        {
+          "id": "id.4",
+          "title": "Management works locally",
+          "status": "warn",
+          "text": "Last sync/activity 2026-06-11 00:12 (3,830 hours ago).",
+          "raw": "LastSync=2026-06-11 00:12",
+          "patterns_checked": []
+        },
+        {
+          "id": "id.5",
+          "title": "Sign-in to the cloud works",
+          "status": "n/a",
+          "text": "No cloud sign-in token is judged for this account type (the SSO/PRT fields do not apply).",
+          "raw": "AzureAdPrt=NO; ClockDiff=1s",
+          "patterns_checked": [
+            "idm-entra-no-prt",
+            "idm-clock-skew"
+          ]
+        }
+      ]
+    }
+  ],
+  "not_checked": [
+    {
+      "what": "Compliance and Conditional Access",
+      "reason": "cloud",
+      "text": "Decided in the cloud, check the management portal."
+    }
+  ]
+}

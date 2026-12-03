@@ -1,0 +1,1 @@
+{"lldp":[{"interface":[{"name":"eth0","via":"CDPv2","rid":"1","age":"0 day, 00:01:02","chassis":[{"id":[{"type":"local","value":"sw-lager-01"}],"name":[{"value":"sw-lager-01"}],"descr":[{"value":"Cisco IOS"}]}],"port":[{"id":[{"type":"ifname","value":"Fa0/3"}],"descr":[{"value":"FastEthernet0/3"}]}]}]}]}

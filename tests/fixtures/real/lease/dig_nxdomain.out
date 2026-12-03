@@ -1,0 +1,15 @@
+
+; <<>> DiG 9.20.30-1~deb13u1-Raspbian <<>> -r +time=3 +tries=1 finns-inte.dagag-test.invalid A
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 6112
+;; flags: qr aa rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 0, ADDITIONAL: 0
+
+;; QUESTION SECTION:
+;finns-inte.dagag-test.invalid.	IN	A
+
+;; Query time: 0 msec
+;; SERVER: 172.29.41.16#53(172.29.41.16) (UDP)
+;; WHEN: Fri Nov 27 12:07:15 CET 2026
+;; MSG SIZE  rcvd: 47
+

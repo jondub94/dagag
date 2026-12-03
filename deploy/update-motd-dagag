@@ -1,0 +1,6 @@
+#!/bin/sh
+# D.A.G.A.G.: välkomstskärm vid SSH-inloggning.
+# Installeras som /etc/update-motd.d/20-dagag (root:root, 0755). pam_motd kör den som root vid interaktiv
+# inloggning (inte vid `ssh värd kommando`). Utskriften är ingen TTY, därför --color. Får aldrig fördröja
+# eller stoppa inloggningen: timeout och `|| true`.
+timeout 3 /opt/dagag/venv/bin/dagag welcome --color 2>/dev/null || true

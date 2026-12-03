@@ -1,0 +1,6 @@
+;; communications error to 192.0.2.1#53: timed out
+
+; <<>> DiG 9.20.30-1~deb13u1-Raspbian <<>> -r +time=2 +tries=1 @192.0.2.1 example.com A
+; (1 server found)
+;; global options: +cmd
+;; no servers could be reached

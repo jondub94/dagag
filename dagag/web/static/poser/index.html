@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D.A.G.A.G. poseditor</title>
+<style>
+@font-face{font-family:"VT323";src:url("/pc/static/vt323.woff2") format("woff2");font-display:swap;size-adjust:120%}
+:root{
+  --bg:#020c04; --panel:#071a0b; --line:#155e22; --dim:#2bd146; --ink:#41ff5a; --hi:#b8ffc0;
+  --font:"VT323","Courier New",Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--dim);font:16px/1.25 var(--font);display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+header{display:flex;align-items:center;gap:8px 16px;padding:8px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font:400 30px/1 var(--font);color:var(--ink);margin:0;letter-spacing:.5px}
+h2{font:400 22px/1 var(--font);color:var(--ink);margin:0 0 6px}
+main{display:grid;grid-template-columns:320px minmax(0,1fr) 300px;min-height:0}
+aside,#stage{min-height:0;overflow:auto;padding:12px}
+aside#left{border-right:1px solid var(--line)}
+aside#right{border-left:1px solid var(--line)}
+.group{display:grid;gap:6px;margin-bottom:10px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);padding:3px 9px;cursor:pointer;border-radius:2px}
+button:hover:not(:disabled){border-color:var(--dim)}
+button:focus-visible,.sw:focus-visible,.thumb:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--line);color:var(--hi);border-color:var(--ink)}
+button.primary{border-color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+kbd{font:inherit;font-size:.85em;color:var(--hi);background:var(--bg);border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;padding:0 5px;line-height:1.2;white-space:nowrap}
+button[aria-pressed="true"] kbd{border-color:var(--dim)}
+.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.tools button{padding:3px 6px;display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left}
+.sizes{display:flex;gap:6px;align-items:center}
+.sizes button{flex:1;white-space:nowrap;padding:3px 4px}
+.sw{width:36px;height:36px;border:2px solid var(--line);cursor:pointer;position:relative;border-radius:2px;padding:0}
+.sw[aria-pressed="true"]{border-color:var(--hi);box-shadow:0 0 0 1px var(--bg),0 0 0 3px var(--hi)}
+.sw span{position:absolute;right:3px;bottom:0;font-size:17px;line-height:1.1}
+.help{margin:0;opacity:.9}
+#stage{display:flex}
+#stageIn{margin:auto}
+#poseTitle{font:400 26px/1 var(--font);color:var(--ink);margin:0 0 8px}
+#poseState{font-size:18px;color:var(--dim)}
+#canvasWrap{position:relative;line-height:0;border:1px solid var(--line);width:max-content}
+canvas{image-rendering:pixelated}
+#c{cursor:crosshair;touch-action:none}
+#stage.pan #c{cursor:grab}
+#stage.panning #c{cursor:grabbing}
+#selc{position:absolute;left:0;top:0;pointer-events:none}
+#stage.tool-move #c{cursor:move}
+#origTag{position:absolute;left:6px;top:6px;line-height:1.2;background:var(--ink);color:var(--bg);padding:0 8px;font-size:20px;pointer-events:none}
+#thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.thumb{background:var(--bg);border:1px solid var(--line);padding:2px;cursor:pointer;display:grid;gap:1px;justify-items:center;min-width:0}
+.thumb canvas{width:100%;height:auto}
+.thumb small{font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.thumb[aria-current="true"]{border-color:var(--hi)}
+.thumb.saved small::before{content:"\25CF ";color:var(--hi)}
+.thumb.dirty small::before{content:"* ";color:var(--hi)}
+.thumb.saved.dirty small::before{content:"\25CF* "}
+.tools button.sm{padding:3px 5px;font-size:15px;flex-wrap:wrap;row-gap:1px}
+.tools button.sm kbd{font-size:.8em;padding:0 3px}
+#layerBtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#layerBtns #lNew,#layerBtns #lMerge{grid-column:1/-1}
+#layerBtns button{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:3px 5px;text-align:left;font-size:15px}
+#layerBtns kbd{font-size:.8em;padding:0 3px}
+#layers{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+#layers li{display:flex;gap:4px;align-items:stretch}
+#layers li .eye{flex:none;width:32px;padding:0;text-align:center}
+#layers li .lname{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#layers li[aria-current="true"] .lname{background:var(--line);color:var(--hi);border-color:var(--ink)}
+#layers li.hid .lname{opacity:.55;text-decoration:line-through}
+#layers li input{flex:1;min-width:0;font:inherit;color:var(--hi);background:var(--bg);border:1px solid var(--ink);padding:2px 6px}
+#term{width:100%;height:auto;background:#000;border:1px solid var(--line)}
+#saveLog{margin:0;padding:0;list-style:none}
+#saveLog li.err{color:#ff9a8a}
+#saveLog li.ok::before{content:"OK ";color:var(--hi)}
+#saveLog li.err::before{content:"FEL ";color:#ff9a8a}
+footer{display:flex;gap:16px;padding:4px 16px;border-top:1px solid var(--line);white-space:nowrap;overflow:hidden}
+#info{color:var(--ink);flex:none}
+#status{margin-left:auto;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#helpWrap{position:fixed;inset:0;background:rgba(2,12,4,.82);display:grid;place-items:center;z-index:10;padding:16px}
+#helpWrap[hidden]{display:none}
+#helpBox{background:var(--panel);border:2px solid var(--ink);padding:16px 20px;max-width:760px;width:100%;max-height:100%;overflow:auto}
+#helpBox h2{font-size:30px}
+#helpList{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:10px 0 14px}
+#helpList dt{text-align:right}
+#helpList dd{margin:0}
+@media (max-width:900px){body{overflow:auto;display:block}main{grid-template-columns:1fr}aside#left,aside#right{border:0;border-bottom:1px solid var(--line)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>D.A.G.A.G. poseditor</h1>
+  <div class="row">
+    <button id="undo" title="Ångra (Ctrl+Z)">Ångra <kbd>Ctrl+Z</kbd></button>
+    <button id="redo" title="Gör om (Ctrl+Shift+Z eller Ctrl+Y)">Gör om <kbd>Ctrl+Y</kbd></button>
+    <button id="reset" title="Återställ den här posen till originalbilden">ÅTERSTÄLL</button>
+    <button id="save" class="primary" title="Spara alla ändrade poser på D.A.G.A.G. (Ctrl+S)" hidden>SPARA PÅ D.A.G.A.G. <kbd>Ctrl+S</kbd></button>
+    <button id="helpBtn" title="Visa alla kortkommandon (?)">KORTKOMMANDON <kbd>?</kbd></button>
+  </div>
+</header>
+<main>
+  <aside id="left">
+    <div class="group">
+      <h2>Verktyg</h2>
+      <div class="tools" id="tools">
+        <button data-tool="pen" aria-pressed="true" aria-keyshortcuts="B" title="Penna (B)"><span>Penna</span><kbd>B</kbd></button>
+        <button data-tool="erase" aria-pressed="false" aria-keyshortcuts="E" title="Sudd (E)"><span>Sudd</span><kbd>E</kbd></button>
+        <button data-tool="pick" aria-pressed="false" aria-keyshortcuts="I" title="Pipett (I). Går tillbaka till förra verktyget"><span>Pipett</span><kbd>I</kbd></button>
+        <button data-tool="fill" aria-pressed="false" aria-keyshortcuts="G" title="Fyll (G)"><span>Fyll</span><kbd>G</kbd></button>
+        <button data-tool="line" aria-pressed="false" aria-keyshortcuts="L" title="Linje (L). Dra från start till slut"><span>Linje</span><kbd>L</kbd></button>
+        <button data-tool="rect" aria-pressed="false" aria-keyshortcuts="R" title="Rektangel (R). Håll Shift för fylld"><span>Rektangel</span><kbd>R</kbd></button>
+        <button id="mirror" aria-pressed="false" aria-keyshortcuts="M" title="Spegla (M). Ritar även på andra sidan om mittlinjen"><span>Spegla</span><kbd>M</kbd></button>
+      </div>
+      <p class="help"><kbd>Shift</kbd> = fylld rektangel. Högerklick suddar.</p>
+    </div>
+    <div class="group">
+      <h2>Markering</h2>
+      <div class="tools" id="seltools">
+        <button data-tool="lasso" aria-pressed="false" aria-keyshortcuts="Q" title="Lasso (Q). Rita runt det du vill markera. Shift = lägg till, Alt = ta bort"><span>Lasso</span><kbd>Q</kbd></button>
+        <button data-tool="move" aria-pressed="false" aria-keyshortcuts="V" title="Flytta markeringen (V). Dra, eller använd piltangenterna"><span>Flytta</span><kbd>V</kbd></button>
+        <button class="sm" id="selAll" aria-keyshortcuts="Control+A" title="Markera hela bilden (Ctrl+A)"><span>Markera allt</span><kbd>Ctrl+A</kbd></button>
+        <button class="sm" id="selNone" aria-keyshortcuts="Control+D" title="Ta bort markeringen (Ctrl+D eller Esc)"><span>Avmarkera</span><kbd>Ctrl+D</kbd></button>
+        <button class="sm" id="selCopy" aria-keyshortcuts="Control+C" title="Kopiera markeringen (Ctrl+C)"><span>Kopiera</span><kbd>Ctrl+C</kbd></button>
+        <button class="sm" id="selCut" aria-keyshortcuts="Control+X" title="Klipp ut markeringen (Ctrl+X)"><span>Klipp ut</span><kbd>Ctrl+X</kbd></button>
+        <button class="sm" id="selPaste" aria-keyshortcuts="Control+V" title="Klistra in på valt lager (Ctrl+V). Fungerar mellan poser"><span>Klistra in</span><kbd>Ctrl+V</kbd></button>
+        <button class="sm" id="selClear" aria-keyshortcuts="Delete" title="Rensa markeringen på valt lager (Delete)"><span>Rensa</span><kbd>Del</kbd></button>
+        <button class="sm" id="flipH" aria-keyshortcuts="F" title="Vänd markeringen (eller hela lagret) vågrätt (F)"><span>Vänd ↔</span><kbd>F</kbd></button>
+        <button class="sm" id="flipV" aria-keyshortcuts="Shift+F" title="Vänd markeringen (eller hela lagret) lodrätt (Shift+F)"><span>Vänd ↕</span><kbd>Shift+F</kbd></button>
+      </div>
+      <p class="help"><kbd>Shift</kbd> + lasso lägger till, <kbd>Alt</kbd> + lasso tar bort. Piltangenter flyttar markeringen (<kbd>Shift</kbd> = 10 px). Inklistrat: <kbd>Enter</kbd> lägger ner, <kbd>Esc</kbd> ångrar.</p>
+    </div>
+    <div class="group">
+      <h2>Pensel</h2>
+      <div class="sizes" id="sizes">
+        <kbd>[</kbd>
+        <button data-size="1" aria-pressed="true">1 px</button>
+        <button data-size="2" aria-pressed="false">2 px</button>
+        <button data-size="3" aria-pressed="false">3 px</button>
+        <kbd>]</kbd>
+      </div>
+    </div>
+    <div class="group">
+      <h2>Färger</h2>
+      <div class="row" id="palette"></div>
+      <p class="help"><kbd>1</kbd>–<kbd>6</kbd> väljer färg (1 = bakgrund). <kbd>X</kbd> byter färg och bakgrund.</p>
+    </div>
+    <div class="group">
+      <h2>Visa</h2>
+      <div class="row">
+        <button id="grid" aria-pressed="true" title="Rutnät (H)">Rutnät <kbd>H</kbd></button>
+        <button id="compare" title="Håll nere för att se originalet (O)">Original <kbd>O</kbd></button>
+      </div>
+      <div class="row">
+        <button id="zoomOut" title="Zooma ut (−)">−</button>
+        <span id="zoomLbl">4×</span>
+        <button id="zoomIn" title="Zooma in (+)">+</button>
+      </div>
+    </div>
+    <div class="group" id="piBox" hidden>
+      <h2>På D.A.G.A.G.</h2>
+      <p class="help">Terminalen använder sparade poser direkt. Osparat arbete finns som utkast i webbläsaren.</p>
+      <ul id="saveLog" aria-live="polite"></ul>
+    </div>
+    <div class="group" id="offBox" hidden>
+      <h2>Ladda ner</h2>
+      <div class="row">
+        <button id="dlOne">Ladda ner PNG</button>
+        <button id="dlAll">Ladda ner ZIP</button>
+      </div>
+      <p class="help">Lägg ZIP-filen i mappen "dagag-projekt\dagag-poser". Utkastet i webbläsaren är bara en reserv.</p>
+    </div>
+  </aside>
+  <section id="stage">
+    <div id="stageIn">
+      <p id="poseTitle"><span id="poseName">01 happy</span> <span id="poseState"></span></p>
+      <div id="canvasWrap"><canvas id="c" width="200" height="150"></canvas><canvas id="gridc" style="position:absolute;left:0;top:0;pointer-events:none"></canvas><canvas id="selc"></canvas><div id="origTag" hidden>ORIGINAL</div></div>
+    </div>
+  </section>
+  <aside id="right">
+    <div class="group">
+      <h2>Lager</h2>
+      <ul id="layers" aria-label="Lager, översta först"></ul>
+      <div id="layerBtns">
+        <button id="lNew" aria-keyshortcuts="N" title="Nytt genomskinligt lager ovanpå valt lager (N)"><span>Nytt lager</span><kbd>N</kbd></button>
+        <button id="lDel" title="Radera valt lager (Bakgrund kan inte raderas)"><span>Radera</span></button>
+        <button id="lUp" title="Flytta lagret uppåt"><span>Upp</span></button>
+        <button id="lDown" title="Flytta lagret nedåt"><span>Ner</span></button>
+        <button id="lMerge" aria-keyshortcuts="Control+E" title="Slå ihop valt lager med lagret under (Ctrl+E)"><span>Slå ihop nedåt</span><kbd>Ctrl+E</kbd></button>
+      </div>
+      <p class="help" id="layerHelp">Dubbelklicka på ett namn för att byta det. Det du ser är det som sparas.</p>
+    </div>
+    <div class="group">
+      <h2>I terminalen</h2>
+      <canvas id="term"></canvas>
+      <p class="help" id="termSize"></p>
+    </div>
+    <div class="group">
+      <h2>Alla 48 poser</h2>
+      <div id="thumbs"></div>
+      <p class="help" id="thumbLegend"></p>
+    </div>
+  </aside>
+</main>
+<footer>
+  <span id="info">Penna · Färg 5 · 1 px · x –, y –</span>
+  <span id="status" role="status" aria-live="polite">Laddar poser…</span>
+</footer>
+<div id="helpWrap" hidden>
+  <div id="helpBox" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">Kortkommandon</h2>
+    <dl id="helpList"></dl>
+    <button id="helpClose">Stäng <kbd>Esc</kbd></button>
+  </div>
+</div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const W=200,H=150,N=W*H,TR=255,MAXL=8,NAMEMAX=24,MAXUNDO=100;
+const OFFLINE=(typeof POSEDATA!=="undefined");
+let PAL=[],ORIG=[],SAVED=[],SAVEDL=[],NAMES=[],cur=0,poses=[],LAY=[];
+const piEdited=new Set();
+let tool="pen",prevTool="pen",color=4,altColor=0,size=1,zoom=4,showGrid=true,mirror=false,showOrig=false,spaceDown=false,helpOpen=false,busy=false;
+let hoverX=-1,hoverY=-1;
+const undoStack=[],redoStack=[];
+const statusEl=$("#status");
+function say(t){statusEl.textContent=t}
+
+/* ---------- data ---------- */
+function unrle(r){const a=new Uint8Array(N);let p=0;for(let i=0;i<r.length;i+=2){a.fill(r[i],p,p+r[i+1]);p+=r[i+1]}return a}
+function unrleChecked(r,maxV){
+  if(!Array.isArray(r)||!r.length||r.length%2)return null;
+  let t=0;for(let i=0;i<r.length;i+=2){const v=r[i],n=r[i+1];if(!Number.isInteger(v)||!Number.isInteger(n)||n<1||!((v>=0&&v<=maxV)||v===TR))return null;t+=n}
+  return t===N?unrle(r):null;
+}
+function rle(a){const o=[];let pv=a[0],n=0;for(const v of a){if(v===pv)n++;else{o.push(pv,n);pv=v;n=1}}o.push(pv,n);return o}
+function hex(c){return "rgb("+c.join(",")+")"}
+const same=(a,b)=>{for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true};
+
+/* ---------- layers: data model ---------- */
+/* LAY[i] = {layers:[{name,visible,data:Uint8Array(N)}] (bottom first), active:index}
+   Bottom layer: values 0-5. Upper layers: 0-5 or 255 (transparent). poses[i] = flattened image (cache). */
+const cleanName=s=>[...String(s).replace(/[\p{C}\p{Z}]/gu,m=>m===" "?m:"")].slice(0,NAMEMAX).join("").trim();
+const newLayerObj=(name,data,vis)=>({name,visible:vis!==false,data});
+const singleLayer=a=>[newLayerObj("Bakgrund",a.slice(),true)];
+const cloneLayers=ls=>ls.map(l=>({name:l.name,visible:l.visible,data:l.data.slice()}));
+const trivial=ls=>ls.length===1&&ls[0].name==="Bakgrund"&&ls[0].visible;
+function layersSame(a,b){
+  if(a.length!==b.length)return false;
+  for(let i=0;i<a.length;i++)if(a[i].name!==b[i].name||a[i].visible!==b[i].visible||!same(a[i].data,b[i].data))return false;
+  return true;
+}
+function flattenInto(out,layers,ovI,ovD){
+  out.fill(TR);
+  for(let l=layers.length-1;l>=0;l--){
+    const L=layers[l];if(!L.visible)continue;
+    const d=(l===ovI&&ovD)?ovD:L.data;
+    for(let i=0;i<N;i++)if(out[i]===TR){const v=d[i];if(v!==TR)out[i]=v}
+  }
+  for(let i=0;i<N;i++)if(out[i]===TR)out[i]=0;
+}
+function reflat(i){flattenInto(poses[i],LAY[i].layers)}
+function layersFromData(ls){
+  if(!Array.isArray(ls)||ls.length<1||ls.length>MAXL)return null;
+  const out=[];
+  for(let k=0;k<ls.length;k++){
+    const l=ls[k];if(!l||typeof l.name!=="string")return null;
+    const d=unrleChecked(l.rle,5);if(!d)return null;
+    if(k===0)for(let i=0;i<N;i++)if(d[i]===TR)d[i]=0;
+    out.push(newLayerObj(cleanName(l.name)||("Lager "+(k+1)),d,l.visible!==false));
+  }
+  return out;
+}
+const payload=ls=>ls.map(l=>({name:l.name,visible:l.visible,rle:rle(l.data)}));
+const isDirty=i=>!same(poses[i],SAVED[i])||!layersSame(LAY[i].layers,SAVEDL[i]);
+const eraseVal=()=>LAY[cur].active===0?0:TR;
+const cl=()=>LAY[cur].layers[LAY[cur].active].data;
+function editable(){
+  const L=LAY[cur].layers[LAY[cur].active];
+  if(!L.visible){say("Lagret är dolt. Visa det med ögat i lagerlistan först.");return false}
+  return true;
+}
+
+/* ---------- selection state ---------- */
+let sel=null;        /* {mask:Uint8Array(N), n} or null. Masks are never changed in place. */
+let fl=null;         /* floating pasted pixels: {w,h,data,mask,ox,oy,prevSel} */
+let clip=null;       /* clipboard in memory: {w,h,data,mask,x0,y0,src} */
+let lassoPts=null,lassoMode="replace",mv=null,antsOff=0,selPath=null;
+const clipOK=i=>!sel||sel.mask[i]===1;
+function bboxOf(mask){
+  let x0=W,y0=H,x1=-1,y1=-1;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(mask[y*W+x]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  return x1<0?null:[x0,y0,x1,y1];
+}
+function setSel(mask){
+  if(mask){let n=0;for(let i=0;i<N;i++)n+=mask[i];sel=n?{mask,n}:null}else sel=null;
+  buildSelPath();drawAnts();updInfo();updSelButtons();
+}
+
+/* ---------- drawing ---------- */
+const c=$("#c"),ctx=c.getContext("2d"),gc=$("#gridc"),gctx=gc.getContext("2d"),sc=$("#selc"),sctx=sc.getContext("2d");
+const img=ctx.createImageData(W,H);
+const viewBuf=new Uint8Array(N);
+function stampFloat(d){
+  for(let y=0;y<fl.h;y++){const ty=y+fl.oy;if(ty<0||ty>=H)continue;
+    for(let x=0;x<fl.w;x++){const tx=x+fl.ox;if(tx<0||tx>=W)continue;const k=y*fl.w+x;if(fl.mask[k]&&fl.data[k]!==TR)d[ty*W+tx]=fl.data[k]}}
+}
+function paintAll(){
+  let px;
+  if(showOrig)px=ORIG[cur];
+  else if(fl){const L=LAY[cur],d=cl().slice();stampFloat(d);flattenInto(viewBuf,L.layers,L.active,d);px=viewBuf}
+  else{reflat(cur);px=poses[cur]}
+  for(let i=0;i<N;i++){const k=PAL[px[i]];img.data[i*4]=k[0];img.data[i*4+1]=k[1];img.data[i*4+2]=k[2];img.data[i*4+3]=255}
+  ctx.putImageData(img,0,0);$("#origTag").hidden=!showOrig;
+}
+function applyZoom(){
+  c.style.width=W*zoom+"px";c.style.height=H*zoom+"px";
+  for(const cv of [gc,sc]){cv.width=W*zoom;cv.height=H*zoom;cv.style.width=W*zoom+"px";cv.style.height=H*zoom+"px"}
+  $("#zoomLbl").textContent=zoom+"×";drawGrid();buildSelPath();drawAnts();
+}
+function drawGrid(){
+  gctx.clearRect(0,0,gc.width,gc.height);
+  if(showGrid&&zoom>=4){gctx.strokeStyle="rgba(65,255,90,.08)";gctx.lineWidth=1;gctx.beginPath();for(let x=0;x<=W;x++){gctx.moveTo(x*zoom+.5,0);gctx.lineTo(x*zoom+.5,H*zoom)}for(let y=0;y<=H;y++){gctx.moveTo(0,y*zoom+.5);gctx.lineTo(W*zoom,y*zoom+.5)}gctx.stroke()}
+  if(mirror){gctx.strokeStyle="rgba(184,255,192,.85)";gctx.lineWidth=1;gctx.setLineDash([6,4]);gctx.beginPath();gctx.moveTo(W/2*zoom+.5,0);gctx.lineTo(W/2*zoom+.5,H*zoom);gctx.stroke();gctx.setLineDash([])}
+}
+function fitZoom(){const st=$("#stage");const aw=st.clientWidth-40,ah=st.clientHeight-90;zoom=Math.max(1,Math.min(12,Math.floor(Math.min(aw/W,ah/H))||4));applyZoom()}
+
+/* marching ants */
+function buildSelPath(){
+  selPath=null;if(!sel)return;
+  const p=new Path2D(),m=sel.mask,z=zoom,on=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&m[y*W+x]===1;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    if(!m[y*W+x])continue;
+    if(!on(x,y-1)){p.moveTo(x*z,y*z);p.lineTo((x+1)*z,y*z)}
+    if(!on(x,y+1)){p.moveTo(x*z,(y+1)*z);p.lineTo((x+1)*z,(y+1)*z)}
+    if(!on(x-1,y)){p.moveTo(x*z,y*z);p.lineTo(x*z,(y+1)*z)}
+    if(!on(x+1,y)){p.moveTo((x+1)*z,y*z);p.lineTo((x+1)*z,(y+1)*z)}
+  }
+  selPath=p;
+}
+function drawAnts(){
+  sctx.clearRect(0,0,sc.width,sc.height);
+  const paths=[];
+  if(selPath)paths.push(selPath);
+  if(lassoPts&&lassoPts.length>1){const p=new Path2D();p.moveTo(lassoPts[0][0]*zoom,lassoPts[0][1]*zoom);for(const q of lassoPts)p.lineTo(q[0]*zoom,q[1]*zoom);paths.push(p)}
+  for(const p of paths){
+    sctx.setLineDash([]);sctx.strokeStyle="rgba(2,12,4,.9)";sctx.lineWidth=3;sctx.stroke(p);
+    sctx.setLineDash([5,5]);sctx.lineDashOffset=-antsOff;sctx.strokeStyle="#b8ffc0";sctx.lineWidth=1.5;sctx.stroke(p);
+  }
+  sctx.setLineDash([]);
+}
+if(!matchMedia("(prefers-reduced-motion:reduce)").matches)setInterval(()=>{if(selPath||lassoPts){antsOff=(antsOff+1)%10;drawAnts()}},120);
+
+/* ---------- history ---------- */
+function makeSnap(selOverride){return{i:cur,layers:cloneLayers(LAY[cur].layers),active:LAY[cur].active,sel:selOverride===undefined?sel:selOverride}}
+function pushSnap(s){undoStack.push(s);if(undoStack.length>MAXUNDO)undoStack.shift();redoStack.length=0;updButtons()}
+function snapshot(){pushSnap(makeSnap())}
+function snapOf(i){return{i,layers:cloneLayers(LAY[i].layers),active:LAY[i].active,sel:i===cur?sel:null}}
+
+function setPx(x,y,v){if(x<0||y<0||x>=W||y>=H)return;const i=y*W+x;if(sel&&!sel.mask[i])return;cl()[i]=v}
+function put(x,y,v){setPx(x,y,v);if(mirror)setPx(W-1-x,y,v)}
+function stamp(x,y,v){const o=Math.floor((size-1)/2);for(let dy=0;dy<size;dy++)for(let dx=0;dx<size;dx++)put(x-o+dx,y-o+dy,v)}
+function line(x0,y0,x1,y1,v){const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy;for(;;){stamp(x0,y0,v);if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}}}
+function rect(x0,y0,x1,y1,v,filled){
+  const a=Math.min(x0,x1),b=Math.max(x0,x1),t=Math.min(y0,y1),d=Math.max(y0,y1);
+  if(filled){for(let y=t;y<=d;y++)for(let x=a;x<=b;x++)put(x,y,v);return}
+  line(a,t,b,t,v);line(a,d,b,d,v);line(a,t,a,d,v);line(b,t,b,d,v);
+}
+function fill(x,y,v){
+  const px=cl(),t=px[y*W+x];if(t===v||!clipOK(y*W+x))return;
+  const st=[[x,y]];while(st.length){const [a,b]=st.pop();if(a<0||b<0||a>=W||b>=H)continue;const i=b*W+a;if(px[i]!==t||!clipOK(i))continue;px[i]=v;st.push([a+1,b],[a-1,b],[a,b+1],[a,b-1])}
+}
+function markEdited(){reflat(cur);refreshThumb(cur);updState();scheduleTerm();saveDraft()}
+
+let drawing=false,last=null,drawVal=0,shapeStart=null,shapeBase=null,panning=null;
+function pos(e){const r=c.getBoundingClientRect();return[Math.floor((e.clientX-r.left)/r.width*W),Math.floor((e.clientY-r.top)/r.height*H)]}
+function fpos(e){const r=c.getBoundingClientRect();return[Math.max(0,Math.min(W,(e.clientX-r.left)/r.width*W)),Math.max(0,Math.min(H,(e.clientY-r.top)/r.height*H))]}
+const inside=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
+const clampPt=(x,y)=>[Math.max(0,Math.min(W-1,x)),Math.max(0,Math.min(H-1,y))];
+c.addEventListener("contextmenu",e=>e.preventDefault());
+c.addEventListener("pointerdown",e=>{
+  if(e.button===1||spaceDown){e.preventDefault();const st=$("#stage");panning={x:e.clientX,y:e.clientY,l:st.scrollLeft,t:st.scrollTop};st.classList.add("panning");c.setPointerCapture(e.pointerId);return}
+  if(showOrig){say("Släpp O för att kunna rita.");return}
+  if(e.button!==0&&(tool==="lasso"||tool==="move"))return;
+  if(tool==="lasso"){startLasso(e);return}
+  if(tool==="move"){startMove(e);return}
+  const [x,y]=pos(e);if(!inside(x,y))return;
+  const right=e.button===2;
+  if(tool==="pick"){if(right)return;const i=y*W+x;let v=cl()[i];if(v===TR)v=poses[cur][i];selectColor(v);setTool(prevTool);return}
+  if(fl)commitFloat();
+  if(!editable())return;
+  snapshot();
+  const v=(tool==="erase"||right)?eraseVal():color;
+  if(tool==="fill"){fill(x,y,v);if(mirror&&inside(W-1-x,y))fill(W-1-x,y,v);paintAll();markEdited();return}
+  drawing=true;drawVal=v;last=[x,y];c.setPointerCapture(e.pointerId);
+  if(tool==="line"||tool==="rect"){shapeStart=[x,y];shapeBase=cl().slice();previewShape(x,y,e.shiftKey)}
+  else{stamp(x,y,v)}
+  paintAll();
+});
+function previewShape(x,y,shift){cl().set(shapeBase);if(tool==="line")line(shapeStart[0],shapeStart[1],x,y,drawVal);else rect(shapeStart[0],shapeStart[1],x,y,drawVal,shift)}
+c.addEventListener("pointermove",e=>{
+  if(panning){const st=$("#stage");st.scrollLeft=panning.l-(e.clientX-panning.x);st.scrollTop=panning.t-(e.clientY-panning.y);return}
+  const [x,y]=pos(e);hoverX=x;hoverY=y;updInfo();
+  if(lassoPts){const [fx,fy]=fpos(e),l=lassoPts[lassoPts.length-1];if(Math.hypot(fx-l[0],fy-l[1])>=.4){lassoPts.push([fx,fy]);drawAnts()}return}
+  if(mv){moveDrag(x,y);return}
+  if(!drawing)return;
+  const [cx,cy]=clampPt(x,y);
+  if(shapeStart){previewShape(cx,cy,e.shiftKey)}else{line(last[0],last[1],cx,cy,drawVal);last=[cx,cy]}
+  paintAll();
+});
+c.addEventListener("pointerleave",()=>{hoverX=hoverY=-1;updInfo()});
+function endDraw(e){
+  if(panning){panning=null;$("#stage").classList.remove("panning");return}
+  if(lassoPts){finishLasso();return}
+  if(mv){finishMove();return}
+  if(!drawing)return;
+  if(shapeStart&&e&&e.clientX!==undefined){const [x,y]=pos(e);const [cx,cy]=clampPt(x,y);previewShape(cx,cy,e.shiftKey);paintAll()}
+  drawing=false;shapeStart=shapeBase=null;markEdited();
+}
+c.addEventListener("pointerup",endDraw);c.addEventListener("pointercancel",endDraw);
+
+/* ---------- lasso ---------- */
+function startLasso(e){
+  if(fl)commitFloat();
+  lassoMode=e.altKey?"sub":(e.shiftKey?"add":"replace");
+  lassoPts=[fpos(e)];c.setPointerCapture(e.pointerId);
+}
+/* even-odd rule on pixel centres (x+.5, y+.5), one scanline per row */
+function rasterPoly(pts){
+  const m=new Uint8Array(N),n=pts.length;
+  let minY=H,maxY=0;for(const p of pts){if(p[1]<minY)minY=p[1];if(p[1]>maxY)maxY=p[1]}
+  for(let y=Math.max(0,Math.floor(minY)-1);y<=Math.min(H-1,Math.ceil(maxY));y++){
+    const cy=y+.5,xs=[];
+    for(let k=0;k<n;k++){const a=pts[k],b=pts[(k+1)%n];if((a[1]<=cy&&b[1]>cy)||(b[1]<=cy&&a[1]>cy))xs.push(a[0]+(cy-a[1])/(b[1]-a[1])*(b[0]-a[0]))}
+    xs.sort((p,q)=>p-q);
+    for(let k=0;k+1<xs.length;k+=2)for(let x=Math.max(0,Math.ceil(xs[k]-.5));x<W&&x+.5<xs[k+1];x++)m[y*W+x]=1;
+  }
+  return m;
+}
+function finishLasso(){
+  const pts=lassoPts,mode=lassoMode;lassoPts=null;
+  const m=pts.length>=3?rasterPoly(pts):null;
+  let any=false;if(m)for(let i=0;i<N;i++)if(m[i]){any=true;break}
+  if(!any){if(mode==="replace")setSel(null);else drawAnts();return}
+  if(mode==="replace"||!sel){if(mode!=="sub")setSel(m);else drawAnts();return}
+  const o=new Uint8Array(N);
+  if(mode==="add")for(let i=0;i<N;i++)o[i]=sel.mask[i]|m[i];
+  else for(let i=0;i<N;i++)o[i]=sel.mask[i]&(m[i]?0:1);
+  setSel(o);
+}
+function selectAll(){if(fl)commitFloat();setSel(new Uint8Array(N).fill(1));say("Hela bilden är markerad.")}
+function deselect(){if(fl){commitFloat()}setSel(null)}
+
+/* ---------- move, copy, paste ---------- */
+function moveCore(base,mask,dx,dy,ev){
+  const data=base.slice(),nm=new Uint8Array(N);
+  for(let i=0;i<N;i++)if(mask[i])data[i]=ev;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const i=y*W+x;if(!mask[i])continue;
+    const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;
+    if(base[i]!==TR)data[ny*W+nx]=base[i];
+    nm[ny*W+nx]=1;
+  }
+  return{data,mask:nm};
+}
+function startMove(e){
+  const [x,y]=pos(e);
+  if(fl){
+    const fx=x-fl.ox,fy=y-fl.oy;
+    if(fx>=0&&fy>=0&&fx<fl.w&&fy<fl.h&&fl.mask[fy*fl.w+fx]){mv={float:true,sx:x,sy:y,ox0:fl.ox,oy0:fl.oy};c.setPointerCapture(e.pointerId)}
+    else commitFloat();
+    return;
+  }
+  if(!sel){say("Markera något först med lasso (Q) eller Ctrl+A.");return}
+  if(!editable())return;
+  mv={float:false,sx:x,sy:y,base:cl().slice(),mask0:sel.mask,snap:makeSnap(),pushed:false,dx:0,dy:0};
+  c.setPointerCapture(e.pointerId);
+}
+function moveDrag(x,y){
+  const dx=x-mv.sx,dy=y-mv.sy;
+  if(mv.float){fl.ox=mv.ox0+dx;fl.oy=mv.oy0+dy;floatSel();paintAll();return}
+  if(dx===mv.dx&&dy===mv.dy)return;
+  mv.dx=dx;mv.dy=dy;
+  if(!mv.pushed){pushSnap(mv.snap);mv.pushed=true}
+  const r=moveCore(mv.base,mv.mask0,dx,dy,eraseVal());
+  cl().set(r.data);setSel(r.mask);paintAll();
+}
+function finishMove(){const m=mv;mv=null;if(!m.float&&m.pushed){markEdited();paintAll()}}
+function nudge(dx,dy){
+  if(fl){fl.ox+=dx;fl.oy+=dy;floatSel();paintAll();return}
+  if(!sel||!editable())return;
+  snapshot();
+  const r=moveCore(cl(),sel.mask,dx,dy,eraseVal());
+  cl().set(r.data);setSel(r.mask);markEdited();paintAll();
+}
+function floatSel(){
+  const m=new Uint8Array(N);
+  for(let y=0;y<fl.h;y++)for(let x=0;x<fl.w;x++){const tx=x+fl.ox,ty=y+fl.oy;if(fl.mask[y*fl.w+x]&&tx>=0&&ty>=0&&tx<W&&ty<H)m[ty*W+tx]=1}
+  setSel(m);
+}
+function commitFloat(){
+  if(!fl)return;
+  const f=fl;pushSnap(makeSnap(f.prevSel));
+  const d=cl();stampFloat(d);fl=null;
+  floatSel0(f);markEdited();paintAll();say("Inklistringen är lagd på lagret.");
+}
+function floatSel0(f){ /* the committed footprint stays selected */
+  const m=new Uint8Array(N);
+  for(let y=0;y<f.h;y++)for(let x=0;x<f.w;x++){const tx=x+f.ox,ty=y+f.oy;if(f.mask[y*f.w+x]&&tx>=0&&ty>=0&&tx<W&&ty<H)m[ty*W+tx]=1}
+  setSel(m);
+}
+function cancelFloat(){if(!fl)return;const p=fl.prevSel;fl=null;setSel(p?p.mask:null);paintAll()}
+function copySel(cut){
+  if(fl){clip={w:fl.w,h:fl.h,data:fl.data.slice(),mask:fl.mask.slice(),x0:fl.ox,y0:fl.oy,src:cur};updSelButtons();if(cut){cancelFloat();say("Inklistringen klipptes ut.")}else say("Kopierat.");return}
+  if(!sel){say("Markera något först (Q).");return}
+  if(cut&&!editable())return;
+  const bb=bboxOf(sel.mask),w=bb[2]-bb[0]+1,h=bb[3]-bb[1]+1,data=new Uint8Array(w*h).fill(TR),mask=new Uint8Array(w*h),d=cl();
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y+bb[1])*W+x+bb[0];if(sel.mask[i]){data[y*w+x]=d[i];mask[y*w+x]=1}}
+  clip={w,h,data,mask,x0:bb[0],y0:bb[1],src:cur};updSelButtons();
+  if(cut){snapshot();for(let i=0;i<N;i++)if(sel.mask[i])d[i]=eraseVal();markEdited();paintAll();say("Klippte ut "+sel.n+" pixlar.")}
+  else say("Kopierade "+sel.n+" pixlar.");
+}
+function paste(){
+  if(!clip){say("Inget kopierat än.");return}
+  if(!editable())return;
+  if(fl)commitFloat();
+  const off=clip.src===cur?8:0;
+  fl={w:clip.w,h:clip.h,data:clip.data.slice(),mask:clip.mask.slice(),ox:clip.x0+off,oy:clip.y0+off,prevSel:sel};
+  floatSel();setTool("move");paintAll();
+  say("Inklistrat på lagret "+LAY[cur].layers[LAY[cur].active].name+". Dra för att flytta, Enter eller klick utanför lägger ner, Esc ångrar.");
+}
+function clearSel(){
+  if(fl){cancelFloat();say("Inklistringen togs bort.");return}
+  if(!sel){say("Markera något först (Q).");return}
+  if(!editable())return;
+  snapshot();const d=cl(),ev=eraseVal();for(let i=0;i<N;i++)if(sel.mask[i])d[i]=ev;
+  markEdited();paintAll();say("Rensade "+sel.n+" pixlar på lagret.");
+}
+function flip(vert){
+  if(fl){
+    const nd=new Uint8Array(fl.w*fl.h),nm=new Uint8Array(fl.w*fl.h);
+    for(let y=0;y<fl.h;y++)for(let x=0;x<fl.w;x++){const sx=vert?x:fl.w-1-x,sy=vert?fl.h-1-y:y;nd[y*fl.w+x]=fl.data[sy*fl.w+sx];nm[y*fl.w+x]=fl.mask[sy*fl.w+sx]}
+    fl.data=nd;fl.mask=nm;floatSel();paintAll();return;
+  }
+  if(!editable())return;
+  snapshot();const d=cl(),src=d.slice();
+  if(!sel){
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++)d[y*W+x]=vert?src[(H-1-y)*W+x]:src[y*W+W-1-x];
+    markEdited();paintAll();say(vert?"Vände lagret lodrätt.":"Vände lagret vågrätt.");return;
+  }
+  const bb=bboxOf(sel.mask),ev=eraseVal(),nm=new Uint8Array(N);
+  for(let i=0;i<N;i++)if(sel.mask[i])d[i]=ev;
+  for(let y=bb[1];y<=bb[3];y++)for(let x=bb[0];x<=bb[2];x++){
+    const i=y*W+x;if(!sel.mask[i])continue;
+    const nx=vert?x:bb[0]+bb[2]-x,ny=vert?bb[1]+bb[3]-y:y;
+    if(src[i]!==TR)d[ny*W+nx]=src[i];nm[ny*W+nx]=1;
+  }
+  setSel(nm);markEdited();paintAll();say(vert?"Vände markeringen lodrätt.":"Vände markeringen vågrätt.");
+}
+
+/* ---------- layer operations ---------- */
+function freeName(){const used=new Set(LAY[cur].layers.map(l=>l.name));for(let n=2;;n++)if(!used.has("Lager "+n))return "Lager "+n}
+function afterLayerChange(){markEdited();paintAll();renderLayers();updInfo()}
+function setActiveLayer(i){
+  if(i===LAY[cur].active)return;
+  if(fl)commitFloat();
+  LAY[cur].active=i;updLayerRows();updInfo();
+}
+function newLayer(){
+  const L=LAY[cur];if(L.layers.length>=MAXL){say("Det går bara att ha 8 lager.");return}
+  if(fl)commitFloat();
+  snapshot();const name=freeName();
+  L.layers.splice(L.active+1,0,newLayerObj(name,new Uint8Array(N).fill(TR),true));L.active++;
+  afterLayerChange();say("Nytt genomskinligt lager: "+name+".");
+}
+function deleteLayer(){
+  const L=LAY[cur];if(L.active===0){say("Bakgrund kan inte raderas.");return}
+  if(fl)commitFloat();
+  snapshot();const nm=L.layers[L.active].name;L.layers.splice(L.active,1);L.active=Math.max(0,L.active-1);
+  afterLayerChange();say("Raderade lagret "+nm+".");
+}
+function moveLayer(d){
+  const L=LAY[cur],a=L.active,b=a+d;
+  if(a<1||b<1||b>=L.layers.length)return;
+  if(fl)commitFloat();
+  snapshot();[L.layers[a],L.layers[b]]=[L.layers[b],L.layers[a]];L.active=b;afterLayerChange();
+}
+function mergeDown(){
+  const L=LAY[cur],a=L.active;
+  if(a<1){say("Det finns inget lager under Bakgrund.");return}
+  if(fl)commitFloat();
+  const up=L.layers[a],lo=L.layers[a-1];
+  if(!up.visible||!lo.visible){say("Båda lagren måste vara synliga för att slå ihop dem.");return}
+  snapshot();
+  for(let i=0;i<N;i++)if(up.data[i]!==TR)lo.data[i]=up.data[i];
+  L.layers.splice(a,1);L.active=a-1;afterLayerChange();say("Slog ihop "+up.name+" med "+lo.name+".");
+}
+function toggleVisible(i){
+  if(fl)commitFloat();
+  snapshot();const l=LAY[cur].layers[i];l.visible=!l.visible;afterLayerChange();
+  say((l.visible?"Visar ":"Döljer ")+l.name+".");
+}
+function renameLayer(i,v){
+  const l=LAY[cur].layers[i],nm=cleanName(v);
+  if(nm&&nm!==l.name){pushSnap(makeSnap());l.name=nm;markEdited()}
+  renderLayers();updInfo();
+}
+const layersEl=$("#layers");
+function renderLayers(){
+  layersEl.textContent="";
+  const L=LAY[cur];if(!L)return;
+  for(let i=L.layers.length-1;i>=0;i--){
+    const l=L.layers[i],li=document.createElement("li");
+    li.dataset.i=i;li.classList.toggle("hid",!l.visible);li.setAttribute("aria-current",i===L.active);
+    const eye=document.createElement("button");eye.className="eye";eye.textContent=l.visible?"●":"○";
+    eye.setAttribute("aria-pressed",l.visible);eye.setAttribute("aria-label",(l.visible?"Dölj ":"Visa ")+l.name);eye.title=l.visible?"Dölj lagret":"Visa lagret";
+    eye.onclick=()=>toggleVisible(i);
+    const nm=document.createElement("button");nm.className="lname";nm.textContent=l.name;nm.title="Klicka för att välja. Dubbelklicka för att byta namn.";
+    nm.onclick=()=>setActiveLayer(i);
+    nm.ondblclick=()=>startRename(li,i);
+    li.append(eye,nm);layersEl.appendChild(li);
+  }
+  updLayerRows();
+}
+function updLayerRows(){
+  const L=LAY[cur];if(!L)return;
+  layersEl.querySelectorAll("li").forEach(li=>li.setAttribute("aria-current",+li.dataset.i===L.active));
+  const n=L.layers.length,a=L.active;
+  $("#lNew").disabled=n>=MAXL;$("#lDel").disabled=a===0;
+  $("#lUp").disabled=a<1||a>=n-1;$("#lDown").disabled=a<2;$("#lMerge").disabled=a<1;
+}
+function startRename(li,i){
+  setActiveLayer(i);
+  const nm=li.querySelector(".lname"),inp=document.createElement("input");
+  inp.type="text";inp.maxLength=NAMEMAX;inp.value=LAY[cur].layers[i].name;inp.setAttribute("aria-label","Namn på lagret");
+  let done=false;
+  const fin=ok=>{if(done)return;done=true;if(ok)renameLayer(i,inp.value);else renderLayers()};
+  inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();fin(true)}else if(e.key==="Escape"){e.preventDefault();fin(false)}};
+  inp.onblur=()=>fin(true);
+  nm.replaceWith(inp);inp.focus();inp.select();
+}
+$("#lNew").onclick=newLayer;$("#lDel").onclick=deleteLayer;$("#lUp").onclick=()=>moveLayer(1);$("#lDown").onclick=()=>moveLayer(-1);$("#lMerge").onclick=mergeDown;
+
+/* ---------- terminal preview (same rule as tools/make_mascot_frames.py) ---------- */
+const MASKS=[0b0000,0b0011,0b1100,0b1111,0b0101,0b1010];
+function d2(a,b){const p=PAL[a],q=PAL[b];return (p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2}
+function termCells(px){
+  let x0=W,y0=H,x1=-1,y1=-1;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(px[y*W+x]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<0)return{rows:[],w:0};
+  let w=x1-x0+1,h=y1-y0+1;const cw=w+(w%2),ch=h+(h%2);
+  const g=(x,y)=>(x<w&&y<h)?px[(y0+y)*W+x0+x]:0;
+  let vh=[];for(let y=0;y<ch;y+=2){const r=[];for(let x=0;x<cw;x++)r.push(Math.max(g(x,y),g(x,y+1)));vh.push(r)}
+  if(vh.length%2)vh.push(new Array(cw).fill(0));
+  const rows=[];
+  for(let y=0;y<vh.length;y+=2){const row=[];for(let x=0;x<cw;x+=2){
+    const q=[vh[y][x],vh[y][x+1],vh[y+1][x],vh[y+1][x+1]];
+    const cols=[...new Set(q)];let best=null;
+    for(const m of MASKS)for(const fg of cols)for(const bg of cols){
+      let err=0;const disp=[];for(let k=0;k<4;k++){const d=(m>>k)&1?fg:bg;disp.push(d);err+=d2(d,q[k]);if(q[k]>d)err+=1500}
+      if(!best||err<best.err)best={err,disp};
+    }
+    row.push(best.disp)}rows.push(row)}
+  return{rows,w:cw/2};
+}
+const term=$("#term"),tctx=term.getContext("2d");
+let termTimer=0;function scheduleTerm(){clearTimeout(termTimer);termTimer=setTimeout(drawTerm,60)}
+function drawTerm(){
+  const {rows,w}=termCells(poses[cur]);const CW=8,CH=16;
+  term.width=Math.max(1,w*CW);term.height=Math.max(1,rows.length*CH);
+  tctx.fillStyle="#000";tctx.fillRect(0,0,term.width,term.height);
+  rows.forEach((r,y)=>r.forEach((d,x)=>{for(let k=0;k<4;k++){if(!d[k])continue;tctx.fillStyle=hex(PAL[d[k]]);tctx.fillRect(x*CW+(k&1)*4,y*CH+(k>>1)*8,4,8)}}));
+  $("#termSize").textContent=`${w} tecken × ${rows.length} rader · kräver minst ${w+1} kolumner`;
+}
+
+/* ---------- UI ---------- */
+const TOOLNAME={pen:"Penna",erase:"Sudd",fill:"Fyll",pick:"Pipett",line:"Linje",rect:"Rektangel",lasso:"Lasso",move:"Flytta"};
+function updInfo(){
+  const pos=hoverX>=0&&hoverX<W&&hoverY>=0&&hoverY<H?`x ${hoverX}, y ${hoverY}`:"x –, y –";
+  const L=LAY[cur],ln=L?` · Lager: ${L.layers[L.active].name}`:"";
+  $("#info").textContent=`${TOOLNAME[tool]} · Färg ${color+1} · ${size} px${mirror?" · Spegla på":""}${sel?` · Markering ${sel.n} px`:""}${ln} · ${pos}`;
+}
+function updSelButtons(){
+  $("#selNone").disabled=!sel&&!fl;$("#selCopy").disabled=!sel&&!fl;$("#selCut").disabled=!sel&&!fl;
+  $("#selClear").disabled=!sel&&!fl;$("#selPaste").disabled=!clip;
+}
+function setTool(t){
+  if(t==="pick"&&tool!=="pick")prevTool=tool;
+  tool=t;document.querySelectorAll("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tool===t));
+  $("#stage").classList.toggle("tool-move",t==="move");updInfo();
+}
+function selectColor(i){color=i;document.querySelectorAll(".sw").forEach((s,k)=>s.setAttribute("aria-pressed",k===i));updInfo()}
+function setSize(n){size=Math.max(1,Math.min(3,n));document.querySelectorAll("#sizes button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.size===size));updInfo()}
+function setMirror(on){mirror=on;$("#mirror").setAttribute("aria-pressed",on);drawGrid();updInfo()}
+function setGrid(on){showGrid=on;$("#grid").setAttribute("aria-pressed",on);drawGrid()}
+function setZoom(z){zoom=Math.max(1,Math.min(12,z));applyZoom()}
+function setCompare(on){if(on===showOrig||!ORIG.length)return;showOrig=on;$("#compare").setAttribute("aria-pressed",on);paintAll()}
+document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+$("#mirror").onclick=()=>setMirror(!mirror);
+document.querySelectorAll("#sizes button").forEach(b=>b.onclick=()=>setSize(+b.dataset.size));
+$("#grid").onclick=()=>setGrid(!showGrid);
+$("#zoomIn").onclick=()=>setZoom(zoom+1);
+$("#zoomOut").onclick=()=>setZoom(zoom-1);
+$("#selAll").onclick=selectAll;$("#selNone").onclick=deselect;$("#selCopy").onclick=()=>copySel(false);$("#selCut").onclick=()=>copySel(true);
+$("#selPaste").onclick=paste;$("#selClear").onclick=clearSel;$("#flipH").onclick=()=>flip(false);$("#flipV").onclick=()=>flip(true);
+const cmp=$("#compare");
+cmp.addEventListener("pointerdown",()=>setCompare(true));
+["pointerup","pointerleave","pointercancel"].forEach(ev=>cmp.addEventListener(ev,()=>setCompare(false)));
+function swapColors(){const t=color;selectColor(altColor);altColor=t;say(`Bytte till färg ${color+1} (förra färgen: ${altColor+1}).`)}
+function updButtons(){$("#undo").disabled=!undoStack.length&&!fl;$("#redo").disabled=!redoStack.length}
+function restore(s){
+  if(s.i!==cur)select(s.i);
+  LAY[s.i]={layers:s.layers,active:s.active};
+  setSel(s.sel?s.sel.mask:null);
+  reflat(s.i);paintAll();refreshThumb(s.i);updState();scheduleTerm();saveDraft();renderLayers();updButtons();updInfo();
+}
+function undo(){
+  if(fl){cancelFloat();say("Inklistringen ångrades.");updButtons();return}
+  const s=undoStack.pop();if(!s)return;redoStack.push(snapOf(s.i));restore(s);
+}
+function redo(){
+  if(fl)cancelFloat();
+  const s=redoStack.pop();if(!s)return;undoStack.push(snapOf(s.i));restore(s);
+}
+$("#undo").onclick=undo;$("#redo").onclick=redo;
+
+const label=i=>String(i+1).padStart(2,"0")+" "+NAMES[i];
+function updState(){
+  const p=[];if(piEdited.has(cur))p.push("ändrad på D.A.G.A.G.");if(isDirty(cur))p.push(OFFLINE?"ändrad":"osparad");
+  $("#poseState").textContent=p.length?"· "+p.join(", "):"";
+}
+function select(i){
+  if(fl)commitFloat();
+  setSel(null);
+  cur=i;$("#poseName").textContent=label(i);document.querySelectorAll(".thumb").forEach((t,k)=>t.setAttribute("aria-current",k===i));paintAll();updState();scheduleTerm();renderLayers();updInfo();
+}
+function step(d){select((cur+d+poses.length)%poses.length)}
+function refreshThumb(i){
+  const t=document.querySelectorAll(".thumb")[i];if(!t)return;
+  const cv=t.querySelector("canvas"),x=cv.getContext("2d"),d=x.createImageData(W,H),px=poses[i];
+  for(let p=0;p<N;p++){const k=PAL[px[p]];d.data[p*4]=k[0];d.data[p*4+1]=k[1];d.data[p*4+2]=k[2];d.data[p*4+3]=255}
+  x.putImageData(d,0,0);
+  t.classList.toggle("saved",piEdited.has(i));t.classList.toggle("dirty",isDirty(i));
+}
+
+/* ---------- help ---------- */
+const SHORTCUTS=[
+  ["B","Penna"],["E","Sudd (på ett övre lager blir det genomskinligt)"],["I","Pipett (går tillbaka till förra verktyget)"],["G","Fyll"],
+  ["L","Linje (dra från start till slut)"],["R","Rektangel (håll Shift för fylld)"],["M","Spegla: rita även på andra sidan om mittlinjen"],
+  ["1 – 6","Välj färg"],["X","Byt färg och bakgrund"],["[  ]","Mindre / större pensel (1–3 px)"],
+  ["Q","Lasso: rita runt det du vill markera. Shift = lägg till, Alt = ta bort. Klick utan att dra tar bort markeringen"],
+  ["V","Flytta markeringen (dra). Piltangenterna flyttar 1 px, Shift + pil 10 px"],
+  ["Ctrl+A","Markera hela bilden"],["Ctrl+D eller Esc","Ta bort markeringen"],
+  ["Ctrl+C  Ctrl+X","Kopiera / klipp ut markeringen (fungerar mellan poser)"],
+  ["Ctrl+V","Klistra in på valt lager. Dra för att placera"],["Enter","Lägg ner det inklistrade (klick utanför gör samma sak)"],
+  ["Esc (vid inklistring)","Ångra inklistringen"],["Delete eller Backspace","Rensa markeringen på valt lager"],
+  ["F","Vänd markeringen (eller hela lagret) vågrätt"],["Shift+F","Vänd lodrätt"],
+  ["N","Nytt lager (max 8)"],["Ctrl+E","Slå ihop valt lager med lagret under"],
+  ["Dubbelklick på lagernamn","Byt namn på lagret"],
+  ["H","Visa eller dölj rutnät"],["O (håll nere)","Visa originalposen"],
+  ["Ctrl+Z","Ångra (även lager och flytt)"],["Ctrl+Shift+Z eller Ctrl+Y","Gör om"],["+  −","Zooma in / ut"],
+  ["← →  PgUp PgDn","Förra / nästa pose (när inget är markerat)"],["Mellanslag + dra, eller mittenknappen","Flytta bilden om den är större än fönstret"],
+  ["Högerklick","Sudda"],["Ctrl+S","Spara (på D.A.G.A.G., eller utkast i webbläsaren)"],
+  ["?","Visa eller dölj den här rutan"],["Esc","Stäng den här rutan"]
+];
+(function(){const dl=$("#helpList");for(const [k,d] of SHORTCUTS){const dt=document.createElement("dt"),kb=document.createElement("kbd");kb.textContent=k;dt.appendChild(kb);const dd=document.createElement("dd");dd.textContent=d;dl.append(dt,dd)}})();
+function setHelp(on){helpOpen=on;$("#helpWrap").hidden=!on;if(on)$("#helpClose").focus()}
+$("#helpBtn").onclick=()=>setHelp(!helpOpen);$("#helpClose").onclick=()=>setHelp(false);
+$("#helpWrap").addEventListener("pointerdown",e=>{if(e.target===$("#helpWrap"))setHelp(false)});
+
+/* ---------- keyboard ---------- */
+document.addEventListener("keydown",e=>{
+  const tg=e.target.tagName;if(tg==="SELECT"||tg==="INPUT"||tg==="TEXTAREA")return;
+  const k=e.key.toLowerCase();
+  if(helpOpen){if(k==="escape"||e.key==="?")setHelp(false);return}
+  const mod=e.ctrlKey||e.metaKey;
+  if(mod&&k==="z"){e.preventDefault();e.shiftKey?redo():undo();return}
+  if(mod&&k==="y"){e.preventDefault();redo();return}
+  if(mod&&k==="s"){e.preventDefault();save();return}
+  if(mod&&poses.length&&!e.altKey){
+    if(k==="a"){e.preventDefault();selectAll();return}
+    if(k==="d"&&!e.shiftKey){e.preventDefault();deselect();return}
+    if(k==="c"){e.preventDefault();copySel(false);return}
+    if(k==="x"){e.preventDefault();copySel(true);return}
+    if(k==="v"){e.preventDefault();paste();return}
+    if(k==="e"){e.preventDefault();mergeDown();return}
+  }
+  if(mod||e.altKey)return;
+  if(!poses.length)return;
+  if(e.key==="?"){setHelp(true);return}
+  if(k===" "){e.preventDefault();if(!spaceDown){spaceDown=true;$("#stage").classList.add("pan")}return}
+  if(k==="escape"){if(fl){cancelFloat();say("Inklistringen ångrades.")}else if(sel)setSel(null);return}
+  if(k==="enter"){if(fl){e.preventDefault();commitFloat()}return}
+  if(k==="delete"||k==="backspace"){e.preventDefault();clearSel();return}
+  if(k==="n"&&!e.shiftKey){newLayer();return}
+  if(k==="f"){flip(e.shiftKey);return}
+  if((sel||fl)&&k.startsWith("arrow")){
+    e.preventDefault();const n=e.shiftKey?10:1;
+    nudge(k==="arrowleft"?-n:k==="arrowright"?n:0,k==="arrowup"?-n:k==="arrowdown"?n:0);return;
+  }
+  if(k>="1"&&k<="6")selectColor(+k-1);
+  else if(k==="b")setTool("pen");else if(k==="e")setTool("erase");else if(k==="g")setTool("fill");else if(k==="i")setTool("pick");
+  else if(k==="l")setTool("line");else if(k==="r")setTool("rect");else if(k==="m")setMirror(!mirror);
+  else if(k==="q")setTool("lasso");else if(k==="v")setTool("move");
+  else if(k==="x")swapColors();else if(k==="h")setGrid(!showGrid);
+  else if(k==="o"){if(!e.repeat)setCompare(true)}
+  else if(e.key==="[")setSize(size-1);else if(e.key==="]")setSize(size+1);
+  else if(k==="+"||k==="=")setZoom(zoom+1);else if(k==="-"||k==="_")setZoom(zoom-1);
+  else if(k==="arrowright"||k==="pagedown"){e.preventDefault();step(1)}
+  else if(k==="arrowleft"||k==="pageup"){e.preventDefault();step(-1)}
+});
+document.addEventListener("keyup",e=>{
+  const k=e.key.toLowerCase();
+  if(k==="o")setCompare(false);
+  if(k===" "){spaceDown=false;$("#stage").classList.remove("pan");if(!helpOpen&&e.target.tagName==="BUTTON")e.preventDefault()}
+});
+window.addEventListener("blur",()=>{setCompare(false);spaceDown=false;$("#stage").classList.remove("pan")});
+
+/* ---------- draft (backup of unsaved work in this browser) ---------- */
+function saveDraft(){
+  try{
+    const o={};
+    poses.forEach((p,i)=>{if(!isDirty(i))return;const e={rle:rle(p)};if(!trivial(LAY[i].layers))e.layers=payload(LAY[i].layers);o[NAMES[i]]=e});
+    if(Object.keys(o).length)localStorage.setItem("dagag-pose-draft",JSON.stringify(o));else localStorage.removeItem("dagag-pose-draft");
+  }catch(e){}
+}
+function loadDraft(){
+  let n=0;
+  try{
+    const o=JSON.parse(localStorage.getItem("dagag-pose-draft")||"{}");
+    for(const [nm,r] of Object.entries(o)){
+      const i=NAMES.indexOf(nm);if(i<0)continue;
+      const entry=Array.isArray(r)?{rle:r}:r;if(!entry)continue;
+      let ls=entry.layers?layersFromData(entry.layers):null;
+      if(!ls){const a=unrleChecked(entry.rle,5);if(!a)continue;ls=singleLayer(a)}
+      const flat=new Uint8Array(N);flattenInto(flat,ls);
+      if(same(flat,SAVED[i])&&layersSame(ls,SAVEDL[i]))continue;
+      LAY[i]={layers:ls,active:0};poses[i].set(flat);n++;
+    }
+  }catch(e){}
+  return n;
+}
+
+/* ---------- save / reset ---------- */
+function logLine(cls,text){const li=document.createElement("li");li.className=cls;li.textContent=text;$("#saveLog").appendChild(li)}
+async function post(body){
+  const r=await fetch("/poser/save",{method:"POST",headers:{"Content-Type":"application/json","X-Dagag":"1"},body:JSON.stringify(body)});
+  let j=null;try{j=await r.json()}catch(_){}
+  if(!r.ok||!j||!j.ok)throw new Error((j&&j.error)||("HTTP "+r.status));
+  return j;
+}
+async function save(){
+  if(fl)commitFloat();
+  if(OFFLINE){saveDraft();say("Utkastet är sparat i den här webbläsaren. Ladda ner ZIP för att ta med dig poserna.");return}
+  if(busy)return;
+  const list=[];for(let i=0;i<poses.length;i++)if(isDirty(i))list.push(i);
+  if(!list.length){say("Inga osparade ändringar.");return}
+  busy=true;$("#save").disabled=true;$("#saveLog").textContent="";
+  let ok=0,fail=0;
+  for(const i of list){
+    say(`Sparar ${label(i)} (${ok+fail+1} av ${list.length})…`);
+    reflat(i);
+    const sent=poses[i].slice(),sentL=cloneLayers(LAY[i].layers);
+    try{
+      const body={name:NAMES[i],rle:rle(sent)};
+      if(!trivial(sentL))body.layers=payload(sentL);
+      const j=await post(body);
+      SAVED[i]=sent;SAVEDL[i]=sentL;if(j.edited)piEdited.add(i);else piEdited.delete(i);ok++;logLine("ok",label(i));
+    }catch(e){fail++;logLine("err",label(i)+": "+(e&&e.message?e.message:e))}
+    refreshThumb(i);
+  }
+  busy=false;$("#save").disabled=false;saveDraft();updState();
+  say(fail?`${ok} sparade, ${fail} misslyckades. Utkastet finns kvar i webbläsaren.`:(ok>1?`${ok} poser sparade`:"1 pose sparad")+" på D.A.G.A.G.");
+}
+async function resetPose(){
+  if(fl)commitFloat();
+  if(!OFFLINE){
+    if(busy)return;
+    if(!piEdited.has(cur)&&same(poses[cur],ORIG[cur])&&trivial(LAY[cur].layers)){say(label(cur)+" är redan originalet.");return}
+    if(!confirm("Återställa "+label(cur)+" till originalet? Ändringen på D.A.G.A.G. tas bort."))return;
+    busy=true;
+    try{await post({name:NAMES[cur],reset:true})}catch(e){busy=false;say("Kunde inte återställa: "+(e&&e.message?e.message:e));return}
+    busy=false;piEdited.delete(cur);SAVED[cur]=ORIG[cur].slice();SAVEDL[cur]=singleLayer(ORIG[cur]);
+  }
+  snapshot();LAY[cur]={layers:singleLayer(ORIG[cur]),active:0};setSel(null);
+  paintAll();refreshThumb(cur);updState();scheduleTerm();saveDraft();renderLayers();updInfo();
+  say(OFFLINE?`${label(cur)} återställd till originalet.`:`${label(cur)} återställd på D.A.G.A.G.`);
+}
+$("#save").onclick=save;$("#reset").onclick=resetPose;
+
+/* ---------- export (always the flattened image) ---------- */
+function pngBlob(i){
+  const small=document.createElement("canvas");small.width=W;small.height=H;const sx=small.getContext("2d"),d=sx.createImageData(W,H);
+  reflat(i);const px=poses[i];
+  for(let p=0;p<N;p++){const k=PAL[px[p]];d.data[p*4]=k[0];d.data[p*4+1]=k[1];d.data[p*4+2]=k[2];d.data[p*4+3]=255}
+  sx.putImageData(d,0,0);
+  const cv=document.createElement("canvas");cv.width=W*4;cv.height=H*4;const x=cv.getContext("2d");x.imageSmoothingEnabled=false;x.drawImage(small,0,0,W*4,H*4);
+  return new Promise(r=>cv.toBlob(r,"image/png"));
+}
+const fname=i=>`pose_${String(i+1).padStart(2,"0")}.png`;
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zip(files){const enc=new TextEncoder(),parts=[],central=[];let off=0;
+  for(const f of files){const nm=enc.encode(f.name),d=f.data,crc=crc32(d);
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);
+    parts.push(new Uint8Array(h.buffer),nm,d);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    central.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+d.length}
+  const csize=central.reduce((a,b)=>a+b.length,0);const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,csize,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...central,new Uint8Array(e.buffer)],{type:"application/zip"})}
+function download(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
+$("#dlOne").onclick=async()=>{if(fl)commitFloat();download(await pngBlob(cur),fname(cur));say(fname(cur)+" nedladdad.")};
+$("#dlAll").onclick=async()=>{
+  if(fl)commitFloat();
+  say("Packar 48 poser…");const files=[];let nl=0;
+  for(let i=0;i<poses.length;i++){
+    files.push({name:fname(i),data:new Uint8Array(await (await pngBlob(i)).arrayBuffer())});
+    if(isDirty(i)&&!trivial(LAY[i].layers)){nl++;files.push({name:NAMES[i]+".layers.json",data:new TextEncoder().encode(JSON.stringify({name:NAMES[i],layers:payload(LAY[i].layers)}))})}
+  }
+  download(zip(files),"dagag-poser.zip");say("dagag-poser.zip nedladdad (48 PNG, 800×600"+(nl?`, ${nl} lagerfil${nl>1?"er":""}`:"")+"). Lägg den i \"dagag-projekt\\dagag-poser\".");
+};
+
+/* ---------- start ---------- */
+async function loadData(){
+  if(OFFLINE)return POSEDATA;
+  const r=await fetch("/poser/data",{headers:{"Accept":"application/json"}});
+  if(!r.ok)throw new Error("HTTP "+r.status);
+  return r.json();
+}
+(async()=>{
+  let data;
+  try{data=await loadData()}catch(e){say("Kunde inte läsa poserna ("+(e&&e.message?e.message:e)+"). Öppna editorn från D.A.G.A.G. eller använd den fristående filen.");return}
+  PAL=data.palette;NAMES=data.poses.map(p=>p.name);
+  ORIG=data.poses.map(p=>unrle(p.original||p.rle));
+  SAVED=data.poses.map(p=>unrle(p.rle));poses=SAVED.map(a=>a.slice());
+  LAY=data.poses.map((p,i)=>({layers:layersFromData(p.layers)||singleLayer(SAVED[i]),active:0}));
+  SAVEDL=LAY.map(L=>cloneLayers(L.layers));
+  LAY.forEach((_,i)=>reflat(i));
+  data.poses.forEach((p,i)=>{if(p.edited)piEdited.add(i)});
+  const pal=$("#palette");
+  PAL.forEach((k,i)=>{const b=document.createElement("button");b.className="sw";b.style.background=hex(k);b.title="Färg "+(i+1)+(i===0?" (bakgrund)":"");b.setAttribute("aria-label","Färg "+(i+1));b.setAttribute("aria-pressed",i===color);const s=document.createElement("span");s.textContent=i+1;s.style.color=(k[0]*299+k[1]*587+k[2]*114)/1000>110?"#020c04":"#b8ffc0";b.appendChild(s);b.onclick=()=>selectColor(i);pal.appendChild(b)});
+  const th=$("#thumbs");
+  NAMES.forEach((n,i)=>{const b=document.createElement("button");b.className="thumb";b.title=label(i);const cv=document.createElement("canvas");cv.width=W;cv.height=H;const sm=document.createElement("small");sm.textContent=n;b.append(cv,sm);b.onclick=()=>select(i);th.appendChild(b)});
+  const restored=loadDraft();
+  if(OFFLINE){$("#offBox").hidden=false;$("#thumbLegend").textContent="* ändrad (utkast i webbläsaren)"}
+  else{$("#piBox").hidden=false;$("#save").hidden=false;$("#thumbLegend").textContent="● ändrad på D.A.G.A.G.   * osparad"}
+  document.querySelectorAll(".thumb").forEach((_,i)=>refreshThumb(i));
+  fitZoom();select(0);updButtons();updInfo();updSelButtons();
+  let msg=OFFLINE?"Klar att redigera. Tryck ? för kortkommandon.":(piEdited.size?`${piEdited.size} poser är ändrade på D.A.G.A.G. Tryck ? för kortkommandon.`:"Klar att redigera. Tryck ? för kortkommandon.");
+  if(restored)msg=`Utkast från webbläsaren återställt: ${restored} pose${restored>1?"r":""}. `+(OFFLINE?"":"Tryck Ctrl+S för att spara.");
+  say(msg);
+})();
+</script>
+</body>
+</html>

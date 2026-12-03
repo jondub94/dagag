@@ -1,0 +1,56 @@
+[Unit]
+Description=D.A.G.A.G. fältläge (bevakar kabeln, kör diagnosen själv, visar status på ACT-lampan och micro:bit)
+After=network.target NetworkManager.service lldpd.service
+
+[Service]
+Type=simple
+User=dagag
+Group=dagag
+# dialout: /dev/ttyACM0 (micro:biten) ägs av gruppen dialout. Se också INSTALL.md, avsnittet Fältläget.
+SupplementaryGroups=dialout
+UMask=0077
+EnvironmentFile=-/etc/dagag/dagag.env
+ExecStart=/usr/local/bin/dagag field watch
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+
+# /run/dagag delas med dagag-web (diagnose.lock och led_override.json). RuntimeDirectoryPreserve=yes gör att
+# katalogen inte rensas när bara den ena tjänsten startas om.
+RuntimeDirectory=dagag
+RuntimeDirectoryPreserve=yes
+
+# Härdning som i dagag-web.service, men fältläget måste skriva LED-filerna i /sys och öppna /dev/ttyACM*:
+#  - PrivateDevices är INTE satt: det gömmer /dev/ttyACM* och /dev/serial. Alternativet vore PrivateDevices=yes
+#    plus DeviceAllow=char-ttyACM rw, men micro:biten kan få ett annat nummer och dyka upp efter att tjänsten
+#    startat, och en ny enhet syns inte i en privat /dev. Enklast och minst sprött: ingen PrivateDevices.
+#  - ProtectKernelTunables är INTE satt: det gör /sys skrivskyddat och LED-filerna går inte att skriva.
+#    ProtectSystem=strict lämnar /sys ifred. Rättigheterna på LED-filerna ges av deploy/99-dagag-led.rules.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/dagag
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+# AF_NETLINK för `ip -j addr`, AF_INET för testerna (TCP, ping, DNS), AF_UNIX för lldpcli och nmcli.
+RestrictAddressFamilies=AF_INET AF_UNIX AF_NETLINK
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+MemoryMax=128M
+
+# RISKABLA PÅ armhf / Python 3.13 (ta bort EN åt gången om tjänsten inte startar, som för dagag-web, INSTALL.md B1 d):
+#  - MemoryDenyWriteExecute, SystemCallFilter (SIGSYS på armhf), RestrictNamespaces.
+MemoryDenyWriteExecute=yes
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,73 @@
+{
+  "lldp": [
+    {
+      "interface": [
+        {
+          "name": "eth0",
+          "via": "LLDP",
+          "rid": "4",
+          "age": "0 day, 00:21:35",
+          "chassis": [
+            {
+              "id": [
+                {
+                  "type": "local",
+                  "value": "TEST-PC"
+                }
+              ]
+            }
+          ],
+          "port": [
+            {
+              "id": [
+                {
+                  "type": "mac",
+                  "value": "00:00:5e:00:53:02"
+                }
+              ],
+              "ttl": [
+                {
+                  "value": "3601"
+                }
+              ],
+              "auto-negotiation": [
+                {
+                  "supported": true,
+                  "enabled": true,
+                  "advertised": [
+                    {
+                      "type": "1000Base-T",
+                      "hd": false,
+                      "fd": true
+                    }
+                  ],
+                  "current": [
+                    {
+                      "value": "unknown"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "lldp-med": [
+            {
+              "device-type": [
+                {
+                  "value": "Generic Endpoint (Class I)"
+                }
+              ],
+              "capability": [
+                {
+                  "type": "Capabilities",
+                  "available": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+

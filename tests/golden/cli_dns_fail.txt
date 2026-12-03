@@ -1,0 +1,14 @@
+[PASS] Länk: eth0 uppe, 100 Mbps full duplex
+[PASS] DHCP: 172.29.41.18/24 från 172.29.41.16
+[PASS] Gateway: 172.29.41.16
+[PASS] DNS-servrar: 172.29.41.16
+[FAIL] DNS-uppslag example.com: timeout efter 3000 ms
+[PASS] TCP 1.1.1.1:443: ansluten på 14 ms
+[WARN] Ping 1.1.1.1: inget svar (ICMP kan vara blockerat)
+[PASS] Ping gateway: 1.2 ms, 0 % förlust
+[PASS] Switchport: sw-kontor-02 Gi0/14, VLAN 20
+
+SLUTSATS: DNS-uppslag misslyckas trots att internet nås via TCP.
+ÅTGÄRD:
+  - Kör: dagag diagnose dns
+  - Kontrollera DNS-servern som DHCP delar ut (172.29.41.16)

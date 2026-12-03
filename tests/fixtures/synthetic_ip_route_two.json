@@ -1,0 +1,1 @@
+[{"dst":"default","gateway":"10.0.0.1","dev":"eth0","protocol":"dhcp","metric":200,"flags":[]},{"dst":"default","gateway":"192.168.1.1","dev":"eth0","protocol":"dhcp","metric":100,"flags":[]},{"dst":"default","gateway":"172.16.0.1","dev":"usb0","protocol":"dhcp","metric":50,"flags":[]}]

@@ -1,0 +1,3 @@
+# Runtime-beroenden. Låses med == (exakta versioner + deras beroenden) i steg 5, när webben byggs.
+flask
+waitress

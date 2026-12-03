@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dagag"
+dynamic = ["version"]
+description = "Dagag (Diagnostic And General Administration Grid): bärbar diagnoslåda på Raspberry Pi"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+dependencies = []
+
+[project.optional-dependencies]
+web = ["flask", "waitress"]
+dev = ["pytest"]
+
+[project.scripts]
+dagag = "dagag.cli.main:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "dagag.__version__"}
+
+[tool.setuptools.packages.find]
+include = ["dagag*"]
+
+[tool.setuptools.package-data]
+"dagag.web" = ["static/**/*.png", "static/**/*.woff2", "static/**/*.html", "static/**/*.css", "static/**/*.js"]
+"dagag.mascot" = ["pose_pixels.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

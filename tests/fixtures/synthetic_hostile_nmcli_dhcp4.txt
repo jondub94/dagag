@@ -1,0 +1,2 @@
+DHCP4.OPTION[1]:domain_name = evil\:[2Jcorp.example
+DHCP4.OPTION[2]:dhcp_server_identifier = 10.0.0.1; rm -rf /
