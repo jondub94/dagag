@@ -1,0 +1,35 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Installera beroenden
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-dev.txt
+          pip install -e .
+          pip install pillow   # bara för ett test av poseditorns bildbygge
+
+      - name: Syntaxkontroll
+        run: python -m compileall -q dagag
+
+      - name: Python-tester
+        run: python -m pytest -q tests
+
+      - name: JavaScript-test (spelets generator)
+        run: node tests/js/test_spel_gen.js

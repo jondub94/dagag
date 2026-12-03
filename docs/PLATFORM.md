@@ -16,7 +16,7 @@ Agenten läser den här filen. Skriv svaren exakt som de kom.
 | Roten växte igen efter omstart? | |
 | Link-local-mekanism (NetworkManager fallback / avahi-autoipd) | NetworkManager fallback (verifierad 2026-11-27) |
 | Direktkabel: Pin-adress / laptop-adress / `ping dagag.local` | 169.254.100.27 / 169.254.200.4 / `ping -4 dagag.local` svarar 1–2 ms |
-| SSH-värdnyckelns fingeravtryck (ed25519) | SHA256:WAzamgo9UAL/jCx3Mtd3a8T2jZrFyiMCZIC9kcnOT8g |
+| SSH-värdnyckelns fingeravtryck (ed25519) | (visas med `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`) |
 | DUBAR-tagg i `/opt/dagag/dubar` | |
 
 ## Avvikelser från kontraktet
