@@ -4,7 +4,7 @@
 
 **Dagag = Diagnostic And General Administration Grid.** En bärbar diagnoslåda för IT-tekniker med två lägen: den testar nätverksuttag, och den analyserar datorer som kopplas direkt till den med nätverkskabel. Maskot: en pixel-kantarell som heter Dagag (sektion 13).
 
-Version 2.1 granskades av tre oberoende granskare (säkerhet, plattform, spec/testbarhet) i två rundor; se `docs/REVIEW-2026-11-19.md`. Version 3.0 lägger till datorläget (sektion 12b) och är **inte** granskad på samma sätt ännu.
+Version 2.1 granskades av tre oberoende granskare (säkerhet, plattform, spec/testbarhet) i två rundor; se `docs/REVIEW-2026-11-19.md`. Version 3.0 lägger till datorläget (sektion 12b) och telefonläget (sektion 12c) och är **inte** granskad på samma sätt ännu.
 
 ---
 
@@ -231,6 +231,7 @@ dagag/                          # repo-rot
 │   │   ├── tokens.py           # engångstoken per nedladdning
 │   │   ├── bundle.py           # bygger DUBAR-zip med startfil per OS
 │   │   ├── validate.py         # kontrollerar results.json mot DUBAR-schemat
+│   │   ├── fixar.py            # F.I.X.A.R.: kontroll av förslag/logg, förslag i minnet, ja/nej (12b.9)
 │   │   └── receive.py          # tar emot, sparar, sätter LED
 │   ├── kb/
 │   │   └── kb.py
@@ -695,6 +696,7 @@ Uttagsläget fortsätter som vanligt: utan DHCP visar LED `failed` med rotorsak 
 - `Dagag-Mac.command` och `dagag-linux.sh` får körrättighet i zipen (`external_attr`).
 - Alla värden som skrivs in i startfilen kommer från vitlistor (symptom, språk, OS) eller är validerade (datum `YYYY-MM-DD`, IP från `ip_addr`, token från `secrets`). Inget från förfrågan skrivs in ovaliderat.
 - `Dubar.ps1` kopieras byte för byte (UTF-8 med BOM måste behållas).
+- **Windows-zipen innehåller även `fixar/FIXAR.ps1` och `fixar/fixar-library.json`** (F.I.X.A.R., 12b.9), byte för byte från `<DUBAR_DIR>/fixar/`. Saknas någon av de två filerna utelämnas båda och D.U.B.A.R. fungerar som vanligt, bara utan fixerbjudande.
 
 Instruktionen på sidan säger per OS vad som händer första gången: Windows SmartScreen (Mer info → Kör ändå), macOS (högerklicka → Öppna), Linux (`bash dagag-linux.sh`).
 
@@ -703,6 +705,7 @@ Instruktionen på sidan säger per OS vad som händer första gången: Windows S
 - `pc/tokens.py`: `secrets.token_urlsafe(32)`, sparad i webbprocessens minne med utgångstid `pc_token_ttl_s`.
 - En token kan användas **en** gång. Max 20 giltiga token samtidigt (äldsta slängs).
 - Omstart av webbprocessen gör alla token ogiltiga.
+- Tillstånd: `waiting` -> `running` -> `done`. Har personen valt F.I.X.A.R. går token efter uppladdningen i stället till **`fixing`** (kopplad till körningen, `run_id`), och blir `done` när F.I.X.A.R.:s slutlogg kommit eller `expired` efter 30 minuter (`FIXAR_TTL_S`). Under `fixing` gäller token bara F.I.X.A.R.-anropen (12b.9), bara från samma klientadress som laddade upp.
 
 ### 12b.6 Resultatvyn
 
@@ -731,7 +734,68 @@ Byggd på DUBAR-demons upplägg och utseende (`docs/design/dubar-demo-template.h
 
 DUBAR:s rapport innehåller datornamn, användarnamn, serienummer, IP-adresser och tenantnamn. Därför gäller samma gallring, `purge` och USB-regler som för övriga körningar. Datorlägets sidor visar bara körningar som laddats upp på den aktuella kabelanslutningen (samma `boot_id` och samma klientadress), aldrig historik.
 
+**Historik per dator (`/pc/datorer`):** listar körningar per datornamn (`target`), men bara sådana som den här klienten får läsa enligt samma regel som en enskild körning (`store.can_read`: samma uppstart och samma klientadress). Historiken är därför aldrig längre än den här kabelanslutningen och försvinner vid omstart av Dagag; den ger ingen åtkomst som `/pc/runs/<id>` inte redan ger. Svaret innehåller aldrig `results.json`, kommandon eller adresser, bara datornamn, tid, `overall` och vad F.I.X.A.R. fixade.
+
+
+
+### 12b.9 F.I.X.A.R. (fixar efter rapporten)
+
+F.I.X.A.R. är ett eget verktyg (`fixar/FIXAR.ps1` + `fixar/fixar-library.json`) som levereras i D.U.B.A.R.-mappen och bara finns för Windows i v1. Det föreslår enkla fixar för det D.U.B.A.R. hittat, ett i taget. Dagag är dess ja/nej-knapp och logg, inget mer.
+
+**Tre regler (testade):**
+
+1. **Inget körs utan ett uttryckligt ja** som personen vid datorn klickar i webbsidan (`JA, KÖR`). Förvalt svar är nej (`NEJ` har fokus, Enter = nej). Ett förslag som inte besvarats inom 10 minuter (`ANSWER_TIMEOUT_S`) är nej och kan aldrig bli ja i efterhand.
+2. **Bara risk `low` får köras.** Dagag tar inte emot ett ja för `medium`/`high` (409) och sidan visar ingen JA-knapp för dem.
+3. **Dagag kör aldrig något på distans och skapar aldrig förslag eller kommandon.** Förslagen kommer från F.I.X.A.R. på datorn (en engångs-nonce per förslag, skapad av F.I.X.A.R.). Dagag lagrar dem i minnet per token, visar dem på sidan och kan bara vända `pending` till `yes`/`no` en enda gång. Kommandotexten visas bara på sidan: den skickas inte någon annanstans och sparas varken i databasen, audit-loggen eller rapporterna.
+
+**Valet:** startsidan har ett val "Erbjud fixar efteråt (F.I.X.A.R.)" (bara Windows, av som standard, dolt om lådan saknar F.I.X.A.R.). `POST /pc/start` tar `"fixar": true|false` (vitlistat, bara `windows`). Startprogrammet (`dagag-start.cmd`) kör, efter uppladdningen, först `FIXAR.ps1 -Check` utan admin (inget att fixa = ingen UAC-fråga) och startar sedan `FIXAR.ps1` upphöjt via UAC (`Start-Process -Verb RunAs -Wait`) med `-Report <rapporten> -Library -Lang -PinUrl http://<ip>:<port> -Token`. Avvisas UAC körs F.I.X.A.R. utan admin (fixar som kräver admin hoppas då över). Startprogrammet skickar inga kommandon; alla värden i det är redan kontrollerade platshållare (12b.4).
+
+**Routes** (alla bakom villkoren i 12b.2; exakta former i `docs/PC-MODE-API.md`):
+
+| Route | Anropas av | Gör |
+|---|---|---|
+| `POST /pc/fixar/propose` | F.I.X.A.R. | tar emot ett förslag (`nonce`, `fix_id`, `title`, `explain`, `warn`, `risk`, `admin`, `command`) |
+| `GET /pc/fixar/answer?nonce=` | F.I.X.A.R. (poll var 2:a s) | `{"answer": "pending"\|"yes"\|"no", "nonce"}` |
+| `POST /pc/fixar/log` | F.I.X.A.R. | `{type:"result", ...}` efter varje förslag, `{type:"final", log:{...}}` sist, `{type:"status", stage, text}` lägeshändelser (visas som förlopp; `nothing_to_fix` utan förslag stänger sessionen) |
+| `POST /pc/fixar/decide` | webbsidan | `{nonce, answer:"yes"\|"no"}`; flyttar `pending` -> `yes`/`no` en gång |
+| `GET /pc/fixar/status?token=` | webbsidan | förslag (med kommando), svar, resultat och slutlogg |
+| `GET /pc/datorer`, `GET /pc/datorer.json` | webbsidan | historik per dator (12b.8) |
+
+**Kontroller:** token i `X-Dagag-Token` (fixar-anropen läser den bara ur headern), state `fixing` och samma klientadress som laddade upp (annars 403, utan att säga vilket). `decide` kräver dessutom `X-Dagag: 1`. `nonce` `^[0-9a-f]{32}$`, `fix_id` `^FIX_[A-Z0-9_]{1,60}$`, `risk` `low|medium|high`, `admin` bool, `title` ≤ 120, `explain` ≤ 600, `warn` ≤ 300, `command` ≤ 500 tecken. För långa fält avvisas (klipps inte), styrtecken tas bort ur texter (sektion 7.2) och ett `command` med styrtecken avvisas, eftersom det visas exakt som det är. Högst 30 förslag per token (429), samma nonce två gånger (409). Ett resultat `fixed`/`still_there`/`failed` kräver att svaret var `yes` (409). Slutloggen saneras fält för fält, okända nycklar kastas och sökvägen till rapporten (`report_path`) sparas inte.
+
+**Resultat:** förslag och resultat sparas i körningen (`result_json["fixar"]` = `{offered, state: fixing|done, items: [{nonce, fix_id, title, risk, admin, answer, timed_out, result, error}], final}`) och rapportfilerna skrivs om (`.json` och `.txt`) efter varje resultat och efter slutloggen. TXT-rapporten får ett kort avsnitt `F.I.X.A.R.`. Varje svar och resultat ger en audit-rad (`pc.fixar.decide`, `pc.fixar.result`, `pc.fixar.final`) utan kommandotext. Körningssidan (`/pc/runs/<id>.json`) har fältet `fixar` (`null` om F.I.X.A.R. inte valdes).
+
+**Webbsidan:** en flik `F.I.X.A.R.` i rapporten, i CRT-stilen med maskoten: `thoughtful` medan Dagag väntar, `serious` vid en fråga, `happy` när något fixats, `sad` när det finns kvar eller misslyckades, `content` när inget ändrades. Varje förslag visar titel, förklaring, varning, risk, om admin krävs och det exakta kommandot i en monospace-ruta, med knapparna `NEJ` (förvald) och `JA, KÖR`. Ett JA måste vara ett riktigt klick (`event.isTrusted`).
+
 ---
+
+## 12c. Telefonläge (Pin kollar en telefon i sin USB-port)
+
+**Idén.** En telefon sitter i Pins USB-port. Pin kör D.U.B.A.R.:s skrivskyddade telefonkoll (`<DUBAR_DIR>/phone/dubar-phone.sh`) själv, som användaren `dagag`, och visar rapporten i samma CRT-vy med maskoten som datorrapporter. Inget ändras på telefonen: bara läsning och råd i text.
+
+**Villkor.** Samma som datorläget (12b.2): alla `/pc/phone/*`-routes svarar 404 utom direkt på kabeln (`pc_mode_enabled`=1, bara 169.254-adress på eth0, klient i 169.254.0.0/16). Båda POST-routerna kräver headern `X-Dagag: 1` (annars 403). Exakta former i `docs/PC-MODE-API.md`.
+
+**Routes.**
+
+| Route | Vem | Vad |
+|---|---|---|
+| `GET /pc/phone/status` | webbsidan (poll var 2:a s) | `{tools:{adb,ios}, missing_packages, script, devices:[{index,name,kind,state}], running, run_id?, error?}` |
+| `POST /pc/phone/check` | webbsidan | `{lang:"sv"\|"en", anonymize:bool}`: startar kollen i en tråd, 202. 409 om en kollning pågår, 503 om skriptet eller schemat saknas |
+| `POST /pc/phone/pair` | webbsidan | `{index}`: kör `idevicepair -u <udid> pair` för iPhone nummer `index`, bara efter ett klick (400 om index inte är en ihopparningsbar iPhone) |
+
+**Det som körs** (alla via `core/safe_exec.py`, fast argv, inget skal, egen processgrupp, `HOME=/var/lib/dagag/adb`): `adb devices -l`, `idevice_id -l`, `idevicepair -u <udid> validate`, `idevicepair -u <udid> pair` (bara vid klick) och `bash <DUBAR_DIR>/phone/dubar-phone.sh --lang <sv|en> --no-open --json-only --out <tillfällig katalog under data> [--adb <sökväg>] [--anonymize] [--host-time-unknown]` (högst 120 s). `--host-time-unknown` skickas när `paths.TIMESYNC_FLAG` saknas (samma test som "klocka ej synkad" i körningslistan). Skriptet har en egen vitlista för adb och libimobiledevice (se dess huvud). `udid` måste vara `^[0-9A-Fa-f-]{24,40}$`, får inte börja med `-` och måste ha kommit från `idevice_id -l`.
+
+**Resultatet.** Skriptet skriver `results.json` (D.U.B.A.R.-schemat, `platform` = `android`|`ios`, `symptoms` = `["phone"]`, fynd med id `PHONE_*`). Pin läser den ur den tillfälliga katalogen, kontrollerar den med `pc/validate.py` mot det levererade schemat och sparar en körning med `type='phone'`, `trigger='phone'`, `target` = `computer` (`phone-<modell>`, med anonymisering `phone-<6 hex>`), `overall` översatt som i datorläget (`OK`->`OK`, `Warning`->`DEGRADED`, `Error`->`FAILED`). Den tillfälliga katalogen tas bort direkt. Utgång 4 (ingen telefon) sparar ingen körning: sidan visar ett fel. En körning kan läsas via `/pc/runs/<id>...` av klienten som startade den (samma regel som 12b.8, `store.can_read`); telefonkörningar syns inte i `/pc/datorer`. F.I.X.A.R. finns inte för telefoner. TXT-rapporten har rubriken `TELEFONEN (D.U.B.A.R.)` och inget kabelavsnitt.
+
+**Integritet.** Serienummer, udid och telefonens namn loggas aldrig och sparas aldrig (varken i databasen, audit_log, rapportfilerna eller loggen). udid finns bara i minnet, för `validate` och `pair`. API:t visar bara ett löpnummer (`phone 1`) och ett tillstånd. Telefonanropen läggs inte i `safe_exec.collect()` (där skulle argv hamna i audit_log). Auditraderna är `phone.check` (anonymiserad, overall) och `phone.pair` (löpnummer, lyckades), aldrig något id.
+
+**Ett i taget.** Ett lås gäller både kollen och ihopparningen: en andra `check` eller en `pair` under en kollning ger 409, och `status` rör inte adb medan en kollning pågår.
+
+**LED och micro:bit.** Kollen startar -> `running` (override-filen, som datorläget), resultatet -> `ok`/`degraded`/`failed` (`hooks.on_result`). Ger kollen inget resultat (ingen telefon, tidsgräns, fel) tas override-filen bort så att vanligt läge visas igen (`hooks.on_state("phone_idle")`).
+
+**Sidan.** Startsidan har knappen "Kolla en telefon" (sv/en) -> välj Android/GrapheneOS eller iPhone -> instruktioner med maskoten (GrapheneOS: lås upp först, slå av USB-felsökning efteråt) -> live-läge (ingen telefon, `unauthorized` "tryck Tillåt", `not_paired` med PARA IHOP, `no_permission`, saknade verktyg med `apt`-paketen, `ready` med KOLLA TELEFONEN) -> körning -> rapporten i den vanliga rapportvyn. Flikarna STEGAR, TILL IT och KABELN döljs för telefoner; STATUS, FYND och SYSTEM visas.
+
+**Installation.** `deploy/INSTALL.md`, avsnittet "Telefonläget": paketen `adb libimobiledevice-utils usbmuxd`, udev-regeln `deploy/51-dagag-android.rules`, nyckelkatalogen `/var/lib/dagag/adb` och tillägget i `dagag-web.service` (`BindPaths=-/dev/bus/usb`, `DeviceAllow=char-usb_device rw`).
 
 ## 13. Maskoten
 
@@ -880,7 +944,7 @@ Ingen annan kod anropar den i v1. Inga nätverksanrop, inga nycklar.
 
 `dagag-web.service` kör `dagag web serve` hela tiden, eftersom datorläget behöver den. waitress med `threads=2`, bind enligt `/etc/dagag/dagag.env`. Inga CLI-flaggor för host/port.
 
-- **Datorlägets routes** (`/pc`, `/pc/bundle`, `/pc/status`, `/pc/upload`, `/pc/runs/<id>`) kräver ingen inloggning men svarar bara när villkoren i 12b.2 är uppfyllda. Annars 404.
+- **Datorlägets routes** (`/pc`, `/pc/bundle`, `/pc/status`, `/pc/upload`, `/pc/runs/<id>`, `/pc/fixar/*`, `/pc/datorer`) kräver ingen inloggning men svarar bara när villkoren i 12b.2 är uppfyllda. Annars 404.
 - **Admin-dashboardens routes** (nedan) svarar 404 om `web_enabled` = 0. Att slå på: `dagag settings set web_enabled 1` + `sudo systemctl restart dagag-web`. Om `web_enabled` = 1 och lösenordshash eller nyckel saknas i `/etc/dagag/dagag.env`: logga ett fel och kör bara datorläget.
 
 **Visar bara körningar från aktuell uppstart** (`boot_id`). Historik nås via CLI, SSH eller USB.
@@ -892,7 +956,7 @@ Routes:
 - `GET /runs/<id>.txt`, `GET /runs/<id>.json`
 - `GET /login`, `POST /login`, `POST /logout`
 
-Alla admin-routes utom `/login` och `/static/*` kräver inloggning. **Inga routes startar diagnoser eller ändrar konfiguration.** Den enda route som tar emot data utifrån är `POST /pc/upload` (12b.7).
+Alla admin-routes utom `/login` och `/static/*` kräver inloggning. **Inga routes startar diagnoser eller ändrar konfiguration.** De enda routes som tar emot data utifrån är `POST /pc/upload` (12b.7) och `POST /pc/fixar/propose|log|decide` (12b.9), alla bakom datorlägets villkor och token.
 
 Säkerhet:
 - Ett admin-konto. `check_password_hash` körs alltid, även vid fel användarnamn; användarnamn jämförs med `hmac.compare_digest`.

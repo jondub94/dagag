@@ -12,10 +12,14 @@ _MODE_FOR_OVERALL = {"OK": "ok", "DEGRADED": "degraded", "FAILED": "failed"}
 
 
 def on_state(state: str) -> None:
-    """state: waiting | running | done | expired. En token skapad (waiting) eller zipen hämtad (running) -> `pc_waiting`.
+    """state: waiting | running | done | expired | phone_running | phone_idle. En token skapad (waiting) eller zipen hämtad (running) -> `pc_waiting`.
     `done` följs av `on_result`; `expired` ändrar inget (lampan visar tills kabeln dras)."""
     if state in ("waiting", "running"):
         override.write("pc_waiting")
+    elif state == "phone_running":  # telefonkollen pågår: LED och micro:bit visar "running" (CONTRACT 12c)
+        override.write("running")
+    elif state == "phone_idle":  # kollen gav inget resultat (ingen telefon, fel): tillbaka till vanligt läge
+        override.remove()
 
 
 def on_result(overall: str) -> None:

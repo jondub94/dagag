@@ -16,6 +16,7 @@ import re
 import threading
 import time
 from contextlib import closing
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from typing import Callable
@@ -27,8 +28,9 @@ from dagag import __version__, config, paths
 from dagag.core import atomic, db
 from dagag.mascot import overrides
 from dagag.mascot.poses import POSE_NAMES
-from dagag.pc import bundle, hooks, launcher, store, tokens, validate
+from dagag.pc import bundle, fixar, hooks, launcher, store, tokens, validate
 from dagag.pc.conditions import BoxState, Conditions
+from dagag.phone.service import BadIndex, Busy, PhoneService, Unavailable
 from dagag.reports import retention
 
 STATIC_DIR = Path(__file__).resolve().parent / "static" / "pc"
@@ -38,6 +40,7 @@ SPEL_DIR = Path(__file__).resolve().parent / "static" / "spel"
 SPEL_MAX_BYTES = 1024
 _SPEL_SEED_RE = re.compile(r"[A-Za-z0-9-]{1,24}")
 START_MAX_BYTES = 4096
+PHONE_MAX_BYTES = 1024
 POSER_MAX_BYTES = 512 * 1024  # med lager; 8 lager i värsta fall är långt över 64 KB
 _BROWSERS = (("edge", re.compile(r"Edg(e|A|iOS)?/")), ("firefox", re.compile(r"Firefox/|FxiOS/")),
              ("chrome", re.compile(r"Chrome/|CriOS/")), ("safari", re.compile(r"Safari/")))
@@ -323,6 +326,7 @@ def create_app(*, conditions: Callable[[str], BoxState] | None = None,
             "client_ip": request.remote_addr,
             "link": {"speed_mbps": g.box.speed_mbps, "duplex": g.box.duplex},
             "dubar_version": bundle.dubar_version(dubar_path()),
+            "fixar": bundle.fixar_available("windows", dubar_path()),
             "version": __version__,
         })
 
@@ -336,12 +340,14 @@ def create_app(*, conditions: Callable[[str], BoxState] | None = None,
             params = launcher.parse_request(read_json(START_MAX_BYTES))
         except ValueError as exc:
             return _json_error(str(exc), 400)
+        if params.fixar and not bundle.fixar_available(params.os, dubar_path()):
+            params = replace(params, fixar=False)  # F.I.X.A.R. saknas på lådan: D.U.B.A.R. fungerar som vanligt, utan fixerbjudande
         cfg = settings()
         tok = store_tokens.create(params, cfg["ttl"])
         with closing(open_db()) as conn:
             db.audit(conn, "web", "pc.start", {"os": params.os, "symptoms": list(params.symptoms),
-                                               "start": params.start, "lang": params.lang})
-        body: dict = {"token": tok.value, "os": params.os, "expires_in": cfg["ttl"]}
+                                               "start": params.start, "lang": params.lang, "fixar": params.fixar})
+        body: dict = {"token": tok.value, "os": params.os, "expires_in": cfg["ttl"], "fixar": params.fixar}
         if params.os == "windows":
             body["download_url"] = f"/pc/start/{tok.value}/dagag-start.cmd"
         else:
@@ -422,7 +428,8 @@ def create_app(*, conditions: Callable[[str], BoxState] | None = None,
                 run_id = store.save_upload(conn, results, summary, client_ip=request.remote_addr or "",
                                            box_ip=g.box.box_ip,
                                            link={"speed_mbps": g.box.speed_mbps, "duplex": g.box.duplex},
-                                           interface=cfg["interface"], wall=wall_fn)
+                                           interface=cfg["interface"], fixar_offered=tok.params.fixar,
+                                           wall=wall_fn)
         except validate.ValidationError as exc:
             store_tokens.release(tok.value)
             return _json_error(str(exc), 400)
@@ -432,7 +439,7 @@ def create_app(*, conditions: Callable[[str], BoxState] | None = None,
                 raise
             app.logger.exception("uppladdningen kunde inte sparas")
             return _json_error("kunde inte spara körningen", 500)
-        store_tokens.finish(tok.value, run_id)
+        store_tokens.finish(tok.value, run_id, request.remote_addr or "")
         notify_result(store.map_overall(results.get("overall", "")))
         return jsonify({"run_id": run_id})
 
@@ -465,5 +472,187 @@ def create_app(*, conditions: Callable[[str], BoxState] | None = None,
         run = readable_run(run_id)
         text = json.dumps(run["pc"]["results"], ensure_ascii=False, indent=2) + "\n"
         return attachment(text.encode("utf-8"), "application/json; charset=utf-8", "results.json")
+
+    # --- F.I.X.A.R. (CONTRACT.md 12b.9) -----------------------------------------------------
+    # Pin lagrar och visar förslag som F.I.X.A.R. på datorn skickar, och vidarebefordrar ett ja/nej från webbsidan.
+    # Pin skapar aldrig förslag och skickar aldrig kommandon: se dagag/pc/fixar.py.
+
+    persist_lock = threading.Lock()
+
+    def fixar_error(exc: fixar.FixarError) -> Response:
+        return _json_error(exc.message, exc.status)
+
+    def fixar_token() -> str:
+        return request.headers.get("X-Dagag-Token", "")
+
+    def persist_fixar(run_id: int, stored: dict, action: str, details: dict) -> None:
+        """Sparar i körningen och loggar i audit (aldrig kommandotext). Ett fel här stoppar inte samtalet med F.I.X.A.R."""
+        try:
+            with persist_lock, closing(open_db()) as conn:
+                store.update_fixar(conn, run_id, stored)
+                db.audit(conn, "web", action, details, run_id)
+        except Exception:
+            app.logger.exception("F.I.X.A.R.-resultatet kunde inte sparas")
+
+    @app.post("/pc/fixar/propose")
+    def pc_fixar_propose():
+        body = read_json(fixar.PROPOSE_MAX_BYTES)
+        try:
+            fields = fixar.parse_proposal(body)
+            store_tokens.fixar_op(fixar_token(), request.remote_addr or "",
+                                  lambda session, now: session.propose(fields, now))
+        except fixar.FixarError as exc:
+            return fixar_error(exc)
+        return jsonify({"ok": True, "nonce": fields["nonce"]})
+
+    @app.get("/pc/fixar/answer")
+    def pc_fixar_answer():
+        nonce = request.args.get("nonce", "")
+        try:
+            if not fixar.NONCE_RE.fullmatch(nonce):
+                raise fixar.FixarError(400, "nonce måste vara 32 små hexadecimala tecken")
+            answer = store_tokens.fixar_op(fixar_token(), request.remote_addr or "",
+                                           lambda session, now: session.answer_of(nonce, now), read_only=True)
+        except fixar.FixarError as exc:
+            return fixar_error(exc)
+        return jsonify({"answer": answer, "nonce": nonce})
+
+    @app.post("/pc/fixar/log")
+    def pc_fixar_log():
+        body = read_json(fixar.LOG_MAX_BYTES)
+        client, token = request.remote_addr or "", fixar_token()
+        kind = body.get("type") if isinstance(body, dict) else None
+        try:
+            if kind == "result":
+                fields = fixar.parse_result(body)
+
+                def record(session, now):
+                    p = session.record_result(fields, now)
+                    return session.run_id, session.stored(now), p.fix_id
+
+                run_id, stored, fix_id = store_tokens.fixar_op(token, client, record)
+                persist_fixar(run_id, stored, "pc.fixar.result", {"fix_id": fix_id, "result": fields["result"]})
+            elif kind == "final":
+                log = fixar.parse_final(body)
+                run_id, stored = store_tokens.fixar_finish(token, client, log)
+                persist_fixar(run_id, stored, "pc.fixar.final",
+                              {"items": len(log["items"]), "exit_code": log["exit_code"]})
+            elif kind == "status":
+                stage, text = fixar.parse_status(body)
+                closed = store_tokens.fixar_status(token, client, stage, text)
+                if closed:  # nothing_to_fix: körningen får sin (tomma) slutlogg
+                    persist_fixar(closed[0], closed[1], "pc.fixar.final", {"items": 0, "nothing_to_fix": True})
+            else:
+                raise fixar.FixarError(400, "type måste vara result, final eller status")
+        except fixar.FixarError as exc:
+            return fixar_error(exc)
+        return jsonify({"ok": True})
+
+    @app.post("/pc/fixar/decide")
+    def pc_fixar_decide():
+        """Webbsidan på datorn svarar Ja eller Nej. Det här är den enda vägen till ett ja."""
+        if request.headers.get("X-Dagag") != "1":
+            return _json_error("saknar headern X-Dagag: 1", 403)
+        body = read_json(fixar.DECIDE_MAX_BYTES)
+        try:
+            nonce, answer = fixar.parse_decide(body)
+
+            def decide(session, now):
+                p = session.decide(nonce, answer, now)
+                return session.run_id, p.fix_id, p.risk
+
+            run_id, fix_id, risk = store_tokens.fixar_op(fixar_token(), request.remote_addr or "", decide)
+        except fixar.FixarError as exc:
+            return fixar_error(exc)
+        try:
+            with closing(open_db()) as conn:
+                db.audit(conn, "web", "pc.fixar.decide", {"fix_id": fix_id, "risk": risk, "answer": answer}, run_id)
+        except Exception:
+            app.logger.exception("audit-raden för F.I.X.A.R.-svaret kunde inte skrivas")
+        return jsonify({"nonce": nonce, "answer": answer})
+
+    @app.get("/pc/fixar/status")
+    def pc_fixar_status():
+        """Webbsidans läge: förslagen med kommando, svar och resultat. Samma token och samma klientadress som uppladdningen."""
+        token = request.args.get("token", "")
+        try:
+            view = store_tokens.fixar_op(token, request.remote_addr or "",
+                                         lambda session, now: {**session.view(now), "run_id": session.run_id},
+                                         read_only=True)
+        except fixar.FixarError:
+            abort(404)
+        state, _ = store_tokens.status(token)
+        return jsonify({"state": state, **view})
+
+    # --- telefonläget (CONTRACT.md 12c) -------------------------------------------------------------
+    # Pin kör D.U.B.A.R.:s skrivskyddade telefonkoll själv. Samma villkor som allt annat (before_request ovan).
+    # API:t visar aldrig serienummer, udid eller telefonens namn: bara löpnumret ("phone 1") och tillståndet.
+
+    def save_phone(results: dict, client_ip: str, box_ip: str | None) -> int:
+        cfg = settings()
+        with closing(open_db()) as conn:
+            run_id = store.save_upload(conn, results, store.phone_summary(results), client_ip=client_ip,
+                                       box_ip=box_ip, link={"speed_mbps": None, "duplex": None},
+                                       interface=cfg["interface"], wall=wall_fn, run_type="phone")
+            db.audit(conn, "web", "phone.check", {"anonymized": bool(results.get("anonymized")),
+                                                   "overall": results.get("overall")}, run_id)
+        return run_id
+
+    phone = PhoneService(dubar_dir=dubar_path, save=save_phone, notify=notify, notify_result=notify_result, clock=clock)
+    app.extensions["dagag_phone"] = phone
+
+    @app.get("/pc/phone/status")
+    def pc_phone_status():
+        return jsonify(phone.status(request.remote_addr or ""))
+
+    @app.post("/pc/phone/check")
+    def pc_phone_check():
+        if request.headers.get("X-Dagag") != "1":
+            return _json_error("saknar headern X-Dagag: 1", 403)
+        body = read_json(PHONE_MAX_BYTES)
+        if (not isinstance(body, dict) or set(body) - {"lang", "anonymize"} or body.get("lang") not in ("sv", "en")
+                or not isinstance(body.get("anonymize", False), bool)):
+            return _json_error("kroppen måste vara {lang: sv|en, anonymize: true|false}", 400)
+        try:
+            phone.start_check(body["lang"], body.get("anonymize", False), request.remote_addr or "", g.box.box_ip)
+        except Busy:
+            return _json_error("en telefonkoll pågår redan", 409)
+        except Unavailable as exc:
+            return _json_error(str(exc), 503)
+        return jsonify({"started": True}), 202
+
+    @app.post("/pc/phone/pair")
+    def pc_phone_pair():
+        """Parar ihop en iPhone. Bara efter ett klick (X-Dagag: 1). Skriver en förtroendepost på båda sidor."""
+        if request.headers.get("X-Dagag") != "1":
+            return _json_error("saknar headern X-Dagag: 1", 403)
+        body = read_json(PHONE_MAX_BYTES)
+        if not isinstance(body, dict) or set(body) != {"index"}:
+            return _json_error("kroppen måste vara {index}", 400)
+        try:
+            result = phone.pair(body["index"])
+        except BadIndex as exc:
+            return _json_error(str(exc), 400)
+        except Busy:
+            return _json_error("en telefonkoll pågår redan", 409)
+        try:
+            with closing(open_db()) as conn:
+                db.audit(conn, "web", "phone.pair", {"index": body["index"], "paired": result["paired"]})
+        except Exception:
+            app.logger.exception("audit-raden för ihopparningen kunde inte skrivas")
+        return jsonify(result)
+
+    # --- datorer (historik per datornamn, samma åtkomstregel som körningarna) ---------------
+
+    @app.get("/pc/datorer")
+    @app.get("/pc/datorer/")
+    def pc_computers_page():
+        return static_file("index.html")
+
+    @app.get("/pc/datorer.json")
+    def pc_computers():
+        with closing(open_db()) as conn:
+            computers = store.list_computers(conn, request.remote_addr or "")
+        return jsonify({"computers": computers})
 
     return app

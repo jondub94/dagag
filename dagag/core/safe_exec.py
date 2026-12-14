@@ -10,8 +10,10 @@ from __future__ import annotations
 import contextlib
 import contextvars
 import ipaddress
+import os
 import re
 import shutil
+import signal
 import subprocess
 import time
 from dataclasses import dataclass
@@ -273,3 +275,112 @@ def systemctl_is_active(units: list[str]) -> ExecResult:
         return ["is-active", *units], 3
 
     return _guard("systemctl", build)
+
+
+# --- telefonläget (CONTRACT.md 12c) ---------------------------------------------------------------------
+# Egen sektion eftersom kollen tar upp till två minuter (MAX_TIMEOUT_S gäller inte) och körs i en egen processgrupp
+# (en hängd adb ska dödas helt). Anropen loggas aldrig i `collect()`: argv kan innehålla en iPhones udid, och
+# serienummer, udid och namn får inte hamna i audit_log eller i någon fil.
+
+PHONE_TOOLS = ("adb", "idevice_id", "idevicepair", "bash")
+PHONE_MAX_OUTPUT = 64 * 1024
+UDID_RE = re.compile(r"^[0-9A-Fa-f-]{24,40}$")
+PHONE_CHECK_TIMEOUT_S = 120
+
+
+def phone_tool_path() -> str:
+    """Verktygen får ligga i /usr/local/bin också. Tester pekar om med DAGAG_PHONE_TOOL_PATH."""
+    return os.environ.get("DAGAG_PHONE_TOOL_PATH") or ("/usr/local/bin:" + SAFE_PATH)
+
+
+def phone_which(name: str) -> str | None:
+    return shutil.which(name, path=phone_tool_path())
+
+
+def _phone_env() -> dict[str, str]:
+    home = paths.DATA_DIR / "adb"  # adb-nycklarna: "Tillåt alltid" på telefonen överlever omstart
+    try:
+        home.mkdir(mode=0o700, parents=True, exist_ok=True)
+    except OSError:
+        pass  # saknas den går adb ändå (nyckeln blir tillfällig); INSTALL.md skapar katalogen
+    return {"PATH": phone_tool_path(), "HOME": str(home), "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "NO_OPEN": "1"}
+
+
+def _phone_run(tool: str, args: list[str], timeout: int) -> ExecResult:
+    """Kör ett vitlistat telefonverktyg utan skal, med tidsgräns, i egen processgrupp. Kastar aldrig. Ingen `_record`."""
+    shown = (tool,)
+    if tool not in PHONE_TOOLS:
+        return ExecResult(False, -1, "", "", f"validation: tool not allowed: {tool}", 0, shown)
+    binary = phone_which(tool)
+    if not binary:
+        return ExecResult(False, -1, "", "", f"unavailable: tool not installed: {tool}", 0, shown)
+    start = time.monotonic()
+    try:
+        proc = subprocess.Popen([binary, *args], shell=False, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, env=_phone_env(), start_new_session=True, text=True,
+                                encoding="utf-8", errors="replace")
+    except OSError as exc:
+        return ExecResult(False, -1, "", "", f"unavailable: {exc.strerror or exc}", 0, shown)
+    try:
+        out, _ = proc.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except OSError:
+            proc.kill()
+        proc.communicate()
+        return ExecResult(False, -1, "", "", "timeout", int((time.monotonic() - start) * 1000), shown)
+    return ExecResult(proc.returncode == 0, proc.returncode, (out or "")[:PHONE_MAX_OUTPUT], "", None,
+                      int((time.monotonic() - start) * 1000), shown)
+
+
+def valid_udid(value: object) -> bool:
+    """^[0-9A-Fa-f-]{24,40}$, och aldrig ett argument som börjar med '-'."""
+    return isinstance(value, str) and bool(UDID_RE.fullmatch(value)) and not value.startswith("-")
+
+
+def _v_udid(value: str) -> str:
+    if not valid_udid(value):
+        raise ValidationError("ogiltigt udid")
+    return value
+
+
+def adb_devices() -> ExecResult:
+    """adb devices -l (läser bara vilka telefoner som sitter i)"""
+    return _phone_run("adb", ["devices", "-l"], 8)
+
+
+def idevice_id_list() -> ExecResult:
+    """idevice_id -l"""
+    return _phone_run("idevice_id", ["-l"], 8)
+
+
+def idevicepair_validate(udid: str) -> ExecResult:
+    """idevicepair -u <udid> validate (bara läsning)"""
+    try:
+        return _phone_run("idevicepair", ["-u", _v_udid(udid), "validate"], 8)
+    except ValidationError as exc:
+        return _fail(("idevicepair",), f"validation: {exc}")
+
+
+def idevicepair_pair(udid: str) -> ExecResult:
+    """idevicepair -u <udid> pair. Anropas BARA efter ett uttryckligt klick på "Para ihop" i sidan."""
+    try:
+        return _phone_run("idevicepair", ["-u", _v_udid(udid), "pair"], 30)
+    except ValidationError as exc:
+        return _fail(("idevicepair",), f"validation: {exc}")
+
+
+def phone_check(script: str, out_dir: str, lang: str, anonymize: bool, host_time_unknown: bool) -> ExecResult:
+    """bash <script> --lang <sv|en> --no-open --json-only --out <dir> [--adb <sökväg>] [--anonymize] [--host-time-unknown]
+
+    `script` är D.U.B.A.R.:s telefonkoll (fast sökväg från appen), `out_dir` en tillfällig katalog."""
+    args = [script, "--lang", "en" if lang == "en" else "sv", "--no-open", "--json-only", "--out", out_dir]
+    adb = phone_which("adb")
+    if adb:
+        args += ["--adb", adb]
+    if anonymize:
+        args.append("--anonymize")
+    if host_time_unknown:
+        args.append("--host-time-unknown")
+    return _phone_run("bash", args, PHONE_CHECK_TIMEOUT_S)

@@ -37,6 +37,7 @@ class Params:
     symptoms: tuple[str, ...]
     start: str  # "" | today | yesterday | week | YYYY-MM-DD
     lang: str
+    fixar: bool = False  # erbjud F.I.X.A.R. efter D.U.B.A.R. (bara Windows)
 
 
 def _valid_date(text: str) -> bool:
@@ -59,6 +60,10 @@ def check_params(p: Params) -> Params:
         raise ValueError("symptoms måste vara 1–11 kända symptom")
     if p.start and p.start not in RELATIVE_STARTS and not _valid_date(p.start):
         raise ValueError("start måste vara tom, today, yesterday, week eller ett datum YYYY-MM-DD")
+    if not isinstance(p.fixar, bool):
+        raise ValueError("fixar måste vara true eller false")
+    if p.fixar and p.os != "windows":
+        raise ValueError("F.I.X.A.R. finns bara för Windows")
     return p
 
 
@@ -77,10 +82,13 @@ def parse_request(data: object) -> Params:
         raise ValueError("symptoms måste vara en lista med 1–11 kända symptom")
     if not isinstance(start, str):
         raise ValueError("start måste vara en sträng")
+    fixar = data.get("fixar", False)
+    if not isinstance(fixar, bool):
+        raise ValueError("fixar måste vara true eller false")
     unique = tuple(dict.fromkeys(symptoms))
     if "all" in unique:
         unique = ("all",)
-    return check_params(Params(os_name, unique, start, lang))
+    return check_params(Params(os_name, unique, start, lang, fixar))
 
 
 # --- mallar ---------------------------------------------------------------------------------
@@ -98,6 +106,17 @@ _MESSAGES = {
         "FAIL_FIND": "Hittade ingen rapport från D.U.B.A.R.",
         "FAIL_SEND": "Det gick inte att skicka resultatet till D.A.G.A.G.",
         "SHOW": "Visa den här skärmen för IT.",
+        "FIX_HELLO": "F.I.X.A.R. kan nu föreslå fixar. Du svarar Ja eller Nej i webbläsaren, inte här. Inget körs utan ditt Ja.",
+        "FIX_UAC": "Windows frågar nu om F.I.X.A.R. får starta som administratör (en del fixar kräver det). Svarar du Nej körs F.I.X.A.R. utan admin och hoppar över de fixarna.",
+        "FIX_NOUAC": "F.I.X.A.R. startar utan administratörsrättigheter. Fixar som kräver admin hoppas över.",
+        "FIX_MISSING": "F.I.X.A.R. finns inte i paketet från D.A.G.A.G., så inga fixar erbjuds. Rapporten är ändå skickad.",
+        "FIX_DONE": "F.I.X.A.R. är klar.",
+        "FIX_CHECK": "F.I.X.A.R. kollar om något kan fixas (ändrar ingenting)...",
+        "FIX_NOTHING": "Inget att fixa: F.I.X.A.R. hittade inget som den kan fixa automatiskt.",
+        "FIX_ERR": "F.I.X.A.R. kunde inte köras:",
+        "FIX_WAITADMIN": "Väntar på att du svarar på Windows-frågan om administratör.",
+        "FIX_DECLINED": "Du sa nej till administratör. F.I.X.A.R. körs utan admin.",
+        "FIX_EXIT": "F.I.X.A.R. avslutades med kod",
     },
     "en": {
         "HELLO": "D.A.G.A.G.: fetching D.U.B.A.R. (Diagnostic Utility Before Admin Resolution) from the box and checking this computer. Nothing is changed. Do not close this window.",
@@ -111,6 +130,17 @@ _MESSAGES = {
         "FAIL_FIND": "Found no report from D.U.B.A.R.",
         "FAIL_SEND": "Could not send the result to D.A.G.A.G.",
         "SHOW": "Show this screen to IT.",
+        "FIX_HELLO": "F.I.X.A.R. can now suggest fixes. You answer Yes or No in the web browser, not here. Nothing runs without your Yes.",
+        "FIX_UAC": "Windows now asks whether F.I.X.A.R. may start as administrator (some fixes need it). If you say No, F.I.X.A.R. runs without admin and skips those fixes.",
+        "FIX_NOUAC": "F.I.X.A.R. starts without administrator rights. Fixes that need admin are skipped.",
+        "FIX_MISSING": "F.I.X.A.R. is not in the package from D.A.G.A.G., so no fixes are offered. The report was still sent.",
+        "FIX_DONE": "F.I.X.A.R. is done.",
+        "FIX_CHECK": "F.I.X.A.R. is checking whether anything can be fixed (changes nothing)...",
+        "FIX_NOTHING": "Nothing to fix: F.I.X.A.R. found nothing it can fix automatically.",
+        "FIX_ERR": "F.I.X.A.R. could not run:",
+        "FIX_WAITADMIN": "Waiting for you to answer the Windows administrator question.",
+        "FIX_DECLINED": "You said no to administrator. F.I.X.A.R. runs without admin.",
+        "FIX_EXIT": "F.I.X.A.R. ended with code",
     },
 }
 
@@ -194,9 +224,76 @@ try {
         -Headers @{ 'X-Dagag-Token' = $token } -Body ([Text.Encoding]::UTF8.GetBytes($json)) | Out-Null
 } catch { Stop-Here '@@FAIL_SEND@@' (Err $_) }
 
+@@FIXARBLOCK@@
 Write-Host ''
 Write-Host '@@DONE@@' -ForegroundColor Green
 Wait-Key
+"""
+
+# Bara med om personen valt F.I.X.A.R. på sidan (Params.fixar). Konstant text: ingen del kommer från förfrågan
+# utöver de redan kontrollerade platshållarna (IP, port, token, språk). Fixarna körs av F.I.X.A.R. först när
+# personen svarar Ja i webbläsaren; startprogrammet skickar inga kommandon.
+_PS_FIXAR = """\
+# 5. F.I.X.A.R. (valdes på sidan): föreslår fixar som du svarar Ja eller Nej på i webbläsaren
+$fixar = Join-Path $work 'fixar\\FIXAR.ps1'
+$fixlib = Join-Path $work 'fixar\\fixar-library.json'
+# Lägeshändelse till lådan (visas på sidan). Får aldrig stoppa något.
+function Send-FixStatus([string]$Stage, [string]$Text) {
+    try {
+        if ($Text.Length -gt 200) { $Text = $Text.Substring(0, 197) + '...' }
+        $b = ConvertTo-Json -Compress -InputObject @{ type = 'status'; stage = $Stage; text = $Text }
+        Invoke-WebRequest -UseBasicParsing -Uri ($base + '/fixar/log') -Method Post -ContentType 'application/json; charset=utf-8' `
+            -Headers @{ 'X-Dagag-Token' = $token } -Body ([Text.Encoding]::UTF8.GetBytes($b)) | Out-Null
+    } catch { }
+}
+if (-not ((Test-Path -LiteralPath $fixar) -and (Test-Path -LiteralPath $fixlib))) {
+    Write-Host ''
+    Write-Host '@@FIX_MISSING@@' -ForegroundColor Yellow
+} else {
+    Write-Host ''
+    Write-Host '@@FIX_HELLO@@' -ForegroundColor Cyan
+    $fixList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $fixar, '-Report', $found.FullName,
+        '-Library', $fixlib, '-Lang', '@@LANG@@', '-PinUrl', 'http://@@IP@@:@@PORT@@', '-Token', $token)
+    # Start-Process skarvar bara ihop argumenten med mellanslag: citera de som har mellanslag (t.ex. sökvägar).
+    $fixQuoted = @($fixList | ForEach-Object { if ($_ -match '\\s') { '"' + $_ + '"' } else { $_ } })
+    # Först en koll utan admin som inte kör något: finns det något att fixa alls? (10 = inget, 11 = något, 3 = fel)
+    Write-Host '@@FIX_CHECK@@'
+    $keep = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    $chkOut = @(& powershell.exe @fixList '-Check' 2>&1)
+    $chkCode = $LASTEXITCODE
+    $ErrorActionPreference = $keep
+    $chkJson = $chkOut | Where-Object { $_ -is [string] -and $_.TrimStart().StartsWith('{') } | Select-Object -Last 1
+    $chkErr = (@($chkOut | Where-Object { $_ -isnot [string] } | ForEach-Object { $_.ToString() }) -join ' ').Trim()
+    if ($chkCode -eq 10) {
+        Write-Host '@@FIX_NOTHING@@' -ForegroundColor Green
+    } elseif ($chkCode -ne 11) {
+        Write-Host ('@@FIX_ERR@@ (' + $chkCode + ') ' + $chkErr) -ForegroundColor Red
+        Send-FixStatus 'error' ('@@FIX_ERR@@ (' + $chkCode + ') ' + $chkErr)
+    } else {
+        $needAdmin = $true
+        try { $needAdmin = [bool](ConvertFrom-Json -InputObject $chkJson).needs_admin } catch { }
+        $fixRan = $false
+        if ($needAdmin) {
+            Send-FixStatus 'waiting_admin' '@@FIX_WAITADMIN@@'
+            Write-Host '@@FIX_UAC@@'
+            try {
+                $proc = Start-Process -FilePath 'powershell.exe' -ArgumentList $fixQuoted -Verb RunAs -Wait -PassThru
+                $fixRan = $true
+                Write-Host ('@@FIX_EXIT@@ ' + $proc.ExitCode)
+            } catch {
+                # UAC avvisades (eller gick inte att visa): kör F.I.X.A.R. utan admin i det här fönstret.
+                Write-Host '@@FIX_NOUAC@@' -ForegroundColor Yellow
+                Send-FixStatus 'admin_declined' '@@FIX_DECLINED@@'
+            }
+        }
+        if (-not $fixRan) {
+            & powershell.exe @fixList
+            Write-Host ('@@FIX_EXIT@@ ' + $LASTEXITCODE)
+        }
+    }
+    Write-Host '@@FIX_DONE@@' -ForegroundColor Green
+}
 """
 
 _SH = """\
@@ -327,7 +424,8 @@ def windows_cmd(token: str, box_ip: str, port: int, p: Params) -> str:
     values["STARTLINE"] = _PS_START.get(p.start) or (
         f"$params.StartDate = '{p.start}'" if p.start else "")
     # Mallen är en konstant; check_params har redan godkänt p.start (datum eller ett av tre ord).
-    text = _fill(_CMD_HEAD + _PS_BODY, values)
+    body = _PS_BODY.replace("@@FIXARBLOCK@@\n", _PS_FIXAR if p.fixar else "")
+    text = _fill(_CMD_HEAD + body, values)
     return text.replace("\r\n", "\n").replace("\n", "\r\n")
 
 

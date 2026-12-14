@@ -88,6 +88,7 @@ state = "nolink"
 reason = ""
 ip = ""
 frame = 0
+state_t0 = running_time()   # när läget började: animationerna räknar från klockan, inte från antal varv
 last_msg = running_time()
 last_tick = 0
 buf = ""
@@ -107,13 +108,15 @@ def scroll(text):
 
 
 def set_state(new, why=""):
-    global state, reason, frame, pending
+    global state, reason, frame, pending, state_t0
     changed = new != state
     was_running = state == "running"
-    state, reason, frame = new, why, 0
     pending = None
+    reason = why
     if not changed:
         return
+    state, frame = new, 0
+    state_t0 = running_time()
     # efter ett test: trudelutten först, sedan resultatet
     klar = LJUD_KLAR + [paus(120)] if was_running else []
     if new == "ok":
@@ -125,8 +128,9 @@ def set_state(new, why=""):
     elif new == "failed":
         display.show(FAIL)
         spela(klar + LJUD_FEL)
+        # X:et blinkar tre gånger (animate), sedan rullar orsaken
         if why:
-            pending = (running_time() + 1500, why)
+            pending = (running_time() + FAIL_BLINK_MS + 200, why)
     elif new == "exportdone":
         display.show(OK)
         spela(LJUD_EXPORT_KLAR)
@@ -157,16 +161,51 @@ def handle(line):
         ip = line[3:]
 
 
-def animate():
-    """Körs var 100:e ms: rör bara skärmen i lägen som ska röra sig."""
+FAIL_BLINK_MS = 1800   # tre blinkningar: 300 ms på, 300 ms av
+SPIN_STEP_MS = 90      # snurran: tid per steg runt kanten (12 steg = ett varv)
+SVANS = (9, 6, 3, 1)   # ljusstyrka på huvudet och svansen bakom det
+
+
+def visa_med_styrka(bild, b):
+    # samma bild men med ljusstyrka b (1-9) på alla tända pixlar
+    for y in range(5):
+        for x in range(5):
+            display.set_pixel(x, y, b if bild.get_pixel(x, y) else 0)
+
+
+def animate(now):
+    """Körs ungefär var 40:e ms. Allt räknas från klockan, så ett hack i loopen syns aldrig som ett hopp."""
     global frame
-    frame += 1
+    el = now - state_t0
+    frame = el // 100
     if state == "running":
+        # mjuk snurra: huvudet tonar in på nästa pixel medan svansen tonar ut, varvet går runt utan skarv
+        pos = (el / SPIN_STEP_MS) % len(RING)
+        i = int(pos)
+        f = pos - i
+        n = len(RING)
+        ljus = [0] * n
+        for k, b in enumerate(SVANS):
+            ljus[(i - k) % n] = max(ljus[(i - k) % n], int(round(b - (b - (SVANS[k + 1] if k + 1 < len(SVANS) else 0)) * f)))
+        ljus[(i + 1) % n] = max(ljus[(i + 1) % n], int(round(9 * f)))
         display.clear()
-        x, y = RING[frame % len(RING)]
-        display.set_pixel(x, y, 9)
-        x, y = RING[(frame - 1) % len(RING)]
-        display.set_pixel(x, y, 3)
+        for k in range(n):
+            if ljus[k]:
+                x, y = RING[k]
+                display.set_pixel(x, y, ljus[k])
+    elif state == "degraded":
+        # utropstecknet pulserar tre lugna andetag (1,4 s vardera) och står sedan still
+        if el < 3 * 1400:
+            b = int(round(5 + 4 * math.cos(2 * math.pi * el / 1400)))
+            visa_med_styrka(WARN, max(1, min(9, b)))
+        else:
+            display.show(WARN)
+    elif state == "failed":
+        # först blinkar X:et tre gånger, sedan står det still (orsaken rullar emellan)
+        if el < FAIL_BLINK_MS:
+            display.show(FAIL if (el // 300) % 2 == 0 else Image())
+        else:
+            display.show(FAIL)
     elif state == "nolink":
         # ingen kabel: en droppe i mitten som andas (tonar upp och ner), Pin lever
         b = int(4.5 + 4.5 * math.sin(frame / 3.2))
@@ -254,7 +293,7 @@ while True:
     if pending and running_time() >= pending[0]:
         scroll(pending[1])
         pending = None
-    if running_time() - last_tick >= 100 and running_time() >= scroll_until:
+    if running_time() - last_tick >= 40 and running_time() >= scroll_until:
         last_tick = running_time()
-        animate()
+        animate(last_tick)
     sleep(10)

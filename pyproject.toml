@@ -24,7 +24,7 @@ version = {attr = "dagag.__version__"}
 include = ["dagag*"]
 
 [tool.setuptools.package-data]
-"dagag.web" = ["static/**/*.png", "static/**/*.woff2", "static/**/*.html", "static/**/*.css", "static/**/*.js"]
+"dagag.web" = ["static/**/*.png", "static/**/*.gif", "static/**/*.woff2", "static/**/*.html", "static/**/*.css", "static/**/*.js"]
 "dagag.mascot" = ["pose_pixels.json"]
 
 [tool.pytest.ini_options]

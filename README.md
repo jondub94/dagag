@@ -59,11 +59,11 @@ Programmet till micro:biten ligger i `tools/microbit/dagag_microbit.py`.
 
 ### Manualen på lådan
 
-Manualen finns på `http://dagag.local:8080/manual` och följer med varje koduppdatering. Den har flikar för bland annat koppla in, SSH, kommandon, datorläget, poseditorn, micro:bit, uppdatering och felsökning. Bläddra med siffertangenterna.
+Manualen finns på `http://dagag.local:8080/manual` och följer med varje koduppdatering. Den har åtta flikar: START, KOPPLA IN, KOMMANDON, DATORLÄGET, TELEFON, UPPDATERA, FELSÖKNING och OM. SSH, micro:biten och poseditorn finns som egna avsnitt under fliken OM. Bläddra med siffertangenterna 1–8.
 
 ![Manualens startflik](docs/screenshots/manual.png)
 
-![Fliken om micro:biten med animerade LED-kort](docs/screenshots/manual-microbit.png)
+![Avsnittet om micro:biten (fliken OM) med animerade LED-kort](docs/screenshots/manual-microbit.png)
 
 ### Poseditorn
 

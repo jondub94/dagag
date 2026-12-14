@@ -66,7 +66,8 @@ button:focus-visible,a:focus-visible{outline:2px dashed var(--g);outline-offset:
 .hint{font-size:21px;opacity:.6}
 
 /* ---------- flödesskärmar (fråga, ladda ner, öppna, väntar) ---------- */
-.flow{display:grid;grid-template-columns:1fr 420px;gap:30px;margin-top:14px;height:660px}
+.flow{display:grid;grid-template-columns:1fr 420px;gap:30px;margin-top:14px;height:636px}  /* högst så långt ned som statusraden (744 px) minus luft */
+.flow>div:first-child{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--gd) transparent;padding-bottom:8px}
 .flow.wide{grid-template-columns:1fr 480px}
 .flow h1{font-size:96px;letter-spacing:22px;line-height:.85;font-weight:400}
 .flow h2{font-size:30px;letter-spacing:3px;font-weight:400;opacity:.9;margin:4px 0 20px}
@@ -79,6 +80,7 @@ button:focus-visible,a:focus-visible{outline:2px dashed var(--g);outline-offset:
 .flow ol{counter-reset:n}
 .flow ol li::before{counter-increment:n;content:counter(n) ".";position:absolute;left:0;opacity:.8}
 .mascot{width:400px;height:300px;image-rendering:pixelated;filter:drop-shadow(0 0 14px rgba(65,255,90,.45));display:block}
+.mascot.sq{width:300px;height:300px}  /* reading/laptop/phone.gif är 256x256 med maskoten ritad större */
 .side{display:flex;flex-direction:column;align-items:center;gap:10px}
 .btnrow{display:flex;align-items:center;gap:18px;margin:16px 0 12px;flex-wrap:wrap}
 .btnrow .btn{margin-right:0}
@@ -133,7 +135,7 @@ button:focus-visible,a:focus-visible{outline:2px dashed var(--g);outline-offset:
 /* ---------- rapport ---------- */
 .pane{display:none;margin-top:14px;height:640px;position:relative;overflow:hidden}
 .pane.on{display:block}
-.pane.scroll{overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--gd) transparent}
+.pane.scroll{overflow-y:auto;padding-bottom:16px;scrollbar-width:thin;scrollbar-color:var(--gd) transparent}
 .big{font-size:64px;letter-spacing:4px}
 .counts{display:flex;gap:28px;font-size:30px;margin:6px 0 16px}
 .cause{border:2px solid var(--gd);padding:10px 16px;margin-bottom:12px;cursor:pointer;overflow:hidden}
@@ -168,7 +170,7 @@ button:focus-visible,a:focus-visible{outline:2px dashed var(--g);outline-offset:
 .step.open .raw{display:block}
 .step.warn .dot{border-color:var(--amber)} .step.fail .dot{border-color:var(--red)}
 .facts{display:grid;grid-template-columns:1fr 1fr;gap:6px 40px;font-size:25px;margin-top:6px}
-.facts div{display:grid;grid-template-columns:200px 1fr;border-bottom:1px dashed var(--gd);padding:3px 0}
+.facts div{display:grid;grid-template-columns:minmax(200px,max-content) 1fr;column-gap:24px;border-bottom:1px dashed var(--gd);padding:3px 0}
 .facts span:first-child{opacity:.65}
 .facts span{overflow-wrap:anywhere}
 .sec-h{font-size:30px;margin:0 0 6px}
@@ -185,9 +187,60 @@ pre.sum{font-family:ui-monospace,Consolas,monospace;font-size:18px;white-space:p
 .cablesay{border:2px solid var(--gd);padding:12px 18px;font-size:27px;margin-top:18px;line-height:1.1}
 .cablesay p{margin:4px 0}
 
+/* ---------- F.I.X.A.R. (förslag med Ja/Nej, resultat) och historik ---------- */
+.ask p{margin-bottom:6px}
+.ask .lead{margin:2px 0 6px}
+.ask .btnrow{margin:10px 0 6px}
+.ask .osrow{margin-top:6px}
+.fxopt{margin-top:8px}
+.fxbox{font-size:26px;display:inline-flex;gap:8px;align-items:center;border:2px solid var(--gd);padding:2px 14px}
+.fxbox[aria-checked="true"]{border-color:var(--g);box-shadow:var(--glow)}
+.fxopt .hint{margin-top:4px;max-width:760px}
+.tab.amber{color:var(--amber);text-shadow:0 0 6px rgba(255,216,74,.5)}
+.pane.scroll{overflow-y:auto}
+.fxcols{display:grid;grid-template-columns:1fr 420px;gap:30px;height:100%}
+.fxleft{overflow-y:auto;height:100%;padding-right:8px;scrollbar-width:thin;scrollbar-color:var(--gd) transparent}
+.fxleft h3{font-size:38px;font-weight:400;margin:2px 0 8px}
+.fxleft p{font-size:25px;margin-bottom:8px;line-height:1.1}
+.fxside{position:static;width:400px}
+.fxcard{border:2px solid var(--g);padding:10px 18px 12px;margin-bottom:14px;box-shadow:var(--glow)}
+.fxcard .lab{font-size:20px;letter-spacing:2px;opacity:.65;margin-top:6px}
+.fxcard .ex{font-size:25px;line-height:1.1;margin:0 0 6px}
+.fxcard .meta{font-size:24px;margin:6px 0}
+.fxcard .notice{margin:6px 0;font-size:23px}
+.fxcmd{font-size:18px;user-select:all}
+.btn.no{background:var(--g);color:var(--bg);text-shadow:none}
+.btn.yes{border-color:var(--amber);color:var(--amber);box-shadow:none}
+.btn.yes:hover{background:var(--amber);color:var(--bg)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible{outline:3px dashed var(--amber);outline-offset:4px}
+.fxbig{margin-bottom:10px}
+.fxbig .lab,.fxlog .lab{font-size:20px;letter-spacing:2px;opacity:.65}
+.fxbig h3{font-size:44px;line-height:1}
+.fxlog{border-top:2px solid var(--gd);margin-top:10px;padding-top:6px}
+.fxlog .ev{display:grid;grid-template-columns:32px 1fr;font-size:23px;line-height:1.1;padding:1px 0}
+.fxlog .ev .i{text-align:center}
+.fxlist{margin:6px 0 10px}
+.fxrow{display:grid;grid-template-columns:36px 1fr;gap:8px;padding:5px 0;border-bottom:1px dashed var(--gd);font-size:26px}
+.fxrow .i{text-align:center}
+.fxrow b{font-weight:400}
+.fxrow .sm,.sm{font-size:21px;opacity:.85}
+.fxrow .sm.red,.fxrow .sm.amber{opacity:1}
+.fxdone{border:2px solid var(--gd);padding:10px 18px;margin-top:10px}
+.hist{padding-right:8px}
+.hist h3{font-size:38px;font-weight:400}
+.hist p{font-size:24px;margin:4px 0 10px}
+.hcomp{margin:10px 0 16px}
+.hcomp h4{font-size:32px;font-weight:400;border-bottom:2px solid var(--gd);margin-bottom:6px}
+.hrun{display:grid;grid-template-columns:200px 110px 1fr auto;gap:14px;align-items:center;font-size:24px;padding:3px 0}
+.hrun .btn{margin:0;font-size:20px;padding:0 10px}
+
 @media (prefers-reduced-motion:reduce){
   #screen,#screen.crt{animation:none}
   #roll{display:none}
   .cur::after{animation:none}
   .pbar i{animation:none;left:0;width:100%;opacity:.5}
 }
+
+.hist .hhead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.hist .hhead .mascot.hm{width:170px;height:170px;flex:none}

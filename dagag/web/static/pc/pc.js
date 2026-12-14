@@ -332,6 +332,35 @@ const UI = {
     askReads: 'Det som läses: ljud, bild, tangenter, nätverk, skrivare, Teams/Outlook/OneDrive, prestanda och minne, inloggning, Bluetooth, kamera, säkerhet och uppdateringar.',
     askRuns: 'Det är programmet Diagnostic Utility Before Admin Resolution (D.U.B.A.R.) som körs på datorn. Det bara läser.',
     askSafe: 'Ingenting ändras. Resultatet sparas bara på D.A.G.A.G.',
+    askRunsFix: 'Det är programmet Diagnostic Utility Before Admin Resolution (D.U.B.A.R.) som körs på datorn. Det bara läser. Efteråt kan F.I.X.A.R. föreslå fixar.',
+    askSafeFix: 'Inget ändras om du inte själv klickar JA på en fix. Resultatet sparas bara på D.A.G.A.G.',
+    barAskFix: 'D.U.B.A.R. läser bara. F.I.X.A.R. ändrar inget utan ditt JA.',
+    fxStageStarting: 'STARTAR', fxStageChecking: 'KOLLAR', fxStageNothing: 'INGET ATT FIXA', fxStageProposals: 'FÖRSLAG', fxStageWaitAnswer: 'VÄNTAR PÅ DITT SVAR', fxStageWaitAdmin: 'VÄNTAR PÅ ADMIN-FRÅGAN', fxStageDeclined: 'INGEN ADMIN', fxStageRunning: 'KÖR', fxStageVerifying: 'KONTROLLERAR', fxStageDone: 'KLART', fxStageError: 'FEL',
+    fxQuiet: 'Inget hörs från datorn. Titta i PowerShell-fönstret.', fxLog: 'FÖRLOPP',
+    fxNothingHead: 'INGET BEHÖVER FIXAS', fxNothingText: 'F.I.X.A.R. hittade inget den kan fixa automatiskt. Det är bra.',
+    fxOpt: 'Erbjud fixar efteråt (F.I.X.A.R.)',
+    fxOptSub: '(Fix Issues X-plained After Review) Inget körs utan ditt JA.',
+    histLink: 'Tidigare körningar (den här kabelanslutningen)',
+    tabHist: 'DATORER', histHead: 'TIDIGARE KÖRNINGAR', histNone: 'Inga körningar än på den här kabelanslutningen.',
+    histNote: 'Bara körningar från den här datorn och den här anslutningen visas. Allt försvinner när D.A.G.A.G. startas om eller kabeln dras ur.',
+    histOpen: 'ÖPPNA', histNoFix: 'ingen fix erbjöds', histFixed: (l) => 'fixat: ' + l, histNothingFixed: 'inget fixades', histOpenFix: 'F.I.X.A.R. pågår eller avbröts',
+    histErr: 'Det gick inte att hämta listan.', histBack: 'TILLBAKA', hOK: 'OK', hDEGRADED: 'VARNING', hFAILED: 'FEL',
+    fxTab: 'F.I.X.A.R.', fxTabPending: 'F.I.X.A.R. !',
+    fxWait: 'Väntar på att F.I.X.A.R. ska starta på datorn…', fxWaitSub: 'Titta på det svarta fönstret på datorn: Windows kan fråga om F.I.X.A.R. får starta som administratör. Svarar du Nej hoppas fixar som kräver admin över.',
+    fxStaleWait: 'Inget har kommit på ett tag. Har du svarat på Windows-frågan? Annars kan du stänga det här.',
+    fxAsk: 'F.I.X.A.R. FÖRESLÅR', fxExplain: 'Vad det gör', fxWarnH: 'Tänk på', fxRisk: 'Risk', fxRiskLow: 'LÅG', fxRiskMed: 'MEDEL', fxRiskHigh: 'HÖG',
+    fxAdmin: 'Kräver administratör', fxNoAdmin: 'Kräver inte administratör', fxYesWord: 'ja', fxNoWord: 'nej',
+    fxCmd: 'Exakt kommando som körs på den här datorn om du svarar JA', fxYes: 'JA, KÖR', fxNo: 'NEJ', fxDefault: 'NEJ är förvalt. ENTER = nej. Inget körs utan att du klickar JA, KÖR.',
+    fxMore: (n) => n + ' förslag till väntar.', fxSending: 'Skickar ditt svar...', fxSendErr: 'Svaret kom inte fram. Inget har körts. Försök igen.',
+    fxRisky: 'Det här har inte låg risk. D.A.G.A.G. kör inget sådant: kontakta IT.',
+    fxStateYes: 'Du sa ja. Körs på datorn nu och kollas efteråt (kan ta en minut)...', fxStateNo: 'Du sa nej. Inget ändrades.', fxStateTimeout: 'Ingen svarade i tid, så svaret blev nej. Inget ändrades.',
+    fxRes: { fixed: 'FIXAT', still_there: 'FINNS KVAR', failed: 'MISSLYCKADES', skipped: 'HOPPADES ÖVER', declined: 'DU SA NEJ', not_allowed: 'KONTAKTA IT', done: 'ÅNGRAT' },
+    fxDoneNone: 'F.I.X.A.R. hittade inget att fixa automatiskt.', fxDoneHead: 'F.I.X.A.R. ÄR KLAR',
+    fxFixed: (n) => n + (n === 1 ? ' sak fixades.' : ' saker fixades.'), fxStill: 'Något finns kvar eller gick fel. Stanna här och kontakta IT. Visa dem rapporten.',
+    fxAdvice: 'Kontakta IT om', fxAllNo: 'Inget kördes.',
+    fxNotAdmin: 'F.I.X.A.R. kördes utan administratör, så fixar som kräver det hoppades över.', fxLib: 'Fixbibliotek', fxInvalid: 'Poster som inte användes',
+    fxExpired: 'Tiden för F.I.X.A.R. gick ut. Det som hann göras står här. Inget körs längre.', fxNoLive: 'Den här körningen avslutades inte, så resultatet kan vara ofullständigt.',
+    fxSay: { wait: 'Jag väntar på F.I.X.A.R....', ask: 'Du bestämmer. Nej är alltid ok.', fixed: 'Bra, det blev fixat!', still: 'Hmm, det hjälpte inte.', failed: 'Oj, det gick inte.', none: 'Inget att fixa här.', no: 'Okej, inget ändrades.' },
     approve: 'GODKÄNN', cancel: 'AVBRYT', pick: 'Välj vad som strular (valfritt)',
     picked: 'Vald koll: ', allPicked: 'Hela kollen', osLabel: 'Datorn är:',
     cancelled: 'Okej, inget har hänt.', cancelledSub: 'Inget har skickats och ingen fil har skapats.', restart: 'BÖRJA OM',
@@ -414,6 +443,35 @@ const UI = {
     askReads: 'What it reads: sound, display, keys, network, printers, Teams/Outlook/OneDrive, performance and memory, sign-in, Bluetooth, camera, security and updates.',
     askRuns: 'A program called Diagnostic Utility Before Admin Resolution (D.U.B.A.R.) runs on the computer. It only reads.',
     askSafe: 'Nothing is changed. The result is only saved on D.A.G.A.G.',
+    askRunsFix: 'A program called Diagnostic Utility Before Admin Resolution (D.U.B.A.R.) runs on the computer. It only reads. Afterwards F.I.X.A.R. can suggest fixes.',
+    askSafeFix: 'Nothing is changed unless you click YES on a fix yourself. The result is only saved on D.A.G.A.G.',
+    barAskFix: 'D.U.B.A.R. only reads. F.I.X.A.R. changes nothing without your YES.',
+    fxStageStarting: 'STARTING', fxStageChecking: 'CHECKING', fxStageNothing: 'NOTHING TO FIX', fxStageProposals: 'SUGGESTIONS', fxStageWaitAnswer: 'WAITING FOR YOUR ANSWER', fxStageWaitAdmin: 'WAITING FOR THE ADMIN QUESTION', fxStageDeclined: 'NO ADMIN', fxStageRunning: 'RUNNING', fxStageVerifying: 'VERIFYING', fxStageDone: 'DONE', fxStageError: 'ERROR',
+    fxQuiet: 'Nothing is heard from the computer. Look in the PowerShell window.', fxLog: 'PROGRESS',
+    fxNothingHead: 'NOTHING NEEDS FIXING', fxNothingText: 'F.I.X.A.R. found nothing it can fix automatically. That is good.',
+    fxOpt: 'Offer fixes afterwards (F.I.X.A.R.)',
+    fxOptSub: '(Fix Issues X-plained After Review) Nothing runs without your YES.',
+    histLink: 'Earlier checks (this cable connection)',
+    tabHist: 'COMPUTERS', histHead: 'EARLIER CHECKS', histNone: 'No checks yet on this cable connection.',
+    histNote: 'Only checks from this computer and this connection are shown. Everything goes away when D.A.G.A.G. restarts or the cable is pulled.',
+    histOpen: 'OPEN', histNoFix: 'no fixes offered', histFixed: (l) => 'fixed: ' + l, histNothingFixed: 'nothing was fixed', histOpenFix: 'F.I.X.A.R. is running or was stopped',
+    histErr: 'Could not fetch the list.', histBack: 'BACK', hOK: 'OK', hDEGRADED: 'WARNING', hFAILED: 'ERROR',
+    fxTab: 'F.I.X.A.R.', fxTabPending: 'F.I.X.A.R. !',
+    fxWait: 'Waiting for F.I.X.A.R. to start on the computer…', fxWaitSub: 'Look at the black window on the computer: Windows may ask whether F.I.X.A.R. may start as administrator. If you say No, fixes that need admin are skipped.',
+    fxStaleWait: 'Nothing has arrived for a while. Did you answer the Windows question? Otherwise you can close this.',
+    fxAsk: 'F.I.X.A.R. SUGGESTS', fxExplain: 'What it does', fxWarnH: 'Keep in mind', fxRisk: 'Risk', fxRiskLow: 'LOW', fxRiskMed: 'MEDIUM', fxRiskHigh: 'HIGH',
+    fxAdmin: 'Needs administrator', fxNoAdmin: 'Does not need administrator', fxYesWord: 'yes', fxNoWord: 'no',
+    fxCmd: 'Exact command that runs on this computer if you answer YES', fxYes: 'YES, RUN', fxNo: 'NO', fxDefault: 'NO is the default. ENTER = no. Nothing runs unless you click YES, RUN.',
+    fxMore: (n) => n + ' more suggestion' + (n === 1 ? '' : 's') + ' waiting.', fxSending: 'Sending your answer...', fxSendErr: 'The answer did not get through. Nothing has run. Try again.',
+    fxRisky: 'This is not low risk. D.A.G.A.G. does not run anything like that: contact IT.',
+    fxStateYes: 'You said yes. Running on the computer now and checked afterwards (can take a minute)...', fxStateNo: 'You said no. Nothing was changed.', fxStateTimeout: 'No answer in time, so it counted as no. Nothing was changed.',
+    fxRes: { fixed: 'FIXED', still_there: 'STILL THERE', failed: 'FAILED', skipped: 'SKIPPED', declined: 'YOU SAID NO', not_allowed: 'CONTACT IT', done: 'UNDONE' },
+    fxDoneNone: 'F.I.X.A.R. found nothing to fix automatically.', fxDoneHead: 'F.I.X.A.R. IS DONE',
+    fxFixed: (n) => n + (n === 1 ? ' thing was fixed.' : ' things were fixed.'), fxStill: 'Something is still there or went wrong. Stop here and contact IT. Show them the report.',
+    fxAdvice: 'Contact IT about', fxAllNo: 'Nothing was run.',
+    fxNotAdmin: 'F.I.X.A.R. ran without administrator rights, so fixes that need it were skipped.', fxLib: 'Fix library', fxInvalid: 'Entries not used',
+    fxExpired: 'The time for F.I.X.A.R. ran out. What got done is shown here. Nothing runs any more.', fxNoLive: 'This run was not finished, so the result may be incomplete.',
+    fxSay: { wait: 'Waiting for F.I.X.A.R....', ask: 'You decide. No is always fine.', fixed: 'Nice, that got fixed!', still: 'Hmm, that did not help.', failed: 'Oops, that did not work.', none: 'Nothing to fix here.', no: 'Okay, nothing was changed.' },
     approve: 'APPROVE', cancel: 'CANCEL', pick: 'Pick what is not working (optional)',
     picked: 'Selected: ', allPicked: 'Full check', osLabel: 'This computer is:',
     cancelled: 'OK, nothing has happened.', cancelledSub: 'Nothing was sent and no file was created.', restart: 'START OVER',
@@ -498,6 +556,7 @@ const S = {
   symptoms: new Set(['all']), when: '', symCur: 10,
   view: '', primary: null, back: null, msg: '', busy: false,
   start: null, token: null, pollTimer: null, pollFail: 0, pstate: 'waiting', waitSince: 0, demoT0: 0,
+  fixarOpt: false, tokRun: null, fx: { timer: null, sig: '', focusNonce: '', data: null, sending: false, err: false, fails: 0, since: 0, live: false, runId: null, tab: -1, ntabs: 6 },
   report: null, F: [], fsel: 0, ffilter: 'All', rtab: 0, overall: 'OK', demoOverall: 'Error'
 };
 const t = (k) => (UI[S.lang][k] !== undefined ? UI[S.lang][k] : UI.en[k]);
@@ -521,7 +580,26 @@ function h(tag, props, ...kids) {
 }
 const $ = (s) => document.querySelector(s);
 const sp = (cls, txt) => h('span', { class: cls }, txt);
-const mascot = (pose, cls) => h('img', { class: 'mascot' + (cls ? ' ' + cls : ''), src: '/pc/static/img/dagag-' + pose + '.png', alt: '', width: '400', height: '300' });
+/* Animerade poser (GIF, 200x150; reading/laptop/phone är 256x256 med maskoten ritad större). Övriga poser är stilla PNG.
+   Vid "minska rörelser" i systemet används första rutan (-still.png). */
+const ANIM_POSES = new Set(['waving', 'pointing', 'shrug', 'thinking', 'thumbsup', 'worried', 'reading', 'laptop', 'phone']);
+/* Kvadratiska animationer (256x256): läser, sitter vid datorn, kollar telefonen. */
+const SQ_POSES = new Set(['reading', 'laptop', 'phone']);
+const reduceMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+function mascotSrc(pose) {
+  if (!ANIM_POSES.has(pose)) return '/pc/static/img/dagag-' + pose + '.png';
+  return '/pc/static/img/dagag-' + pose + (reduceMotion() ? '-still.png' : '.gif');
+}
+const mascot = (pose, cls) => {
+  const sq = SQ_POSES.has(pose);
+  return h('img', { class: 'mascot' + (sq ? ' sq' : '') + (cls ? ' ' + cls : ''), src: mascotSrc(pose), alt: '', width: sq ? '300' : '400', height: '300', 'data-pose': pose });
+};
+/* Byt maskot i en behållare utan att starta om GIF:en när posen är densamma (sätt aldrig om src i onödan). */
+function setMascot(box, pose) {
+  const cur = box.querySelector('img.mascot');
+  if (cur && cur.getAttribute('data-pose') === pose) return;
+  box.replaceChildren(mascot(pose));
+}
 
 /* ================= Skalning av scenen (som demon) ================= */
 const stage = $('#stage');
@@ -569,6 +647,7 @@ function statusBar(text) {
     h('div', { class: 'clock' }, clockText()));
 }
 function setView(name, nodes, primary, back) {
+  if (name !== 'phone-status' && name !== 'phone-run') stopPhone();  // telefonlägets pollning hör bara till de två skärmarna
   S.view = name; S.primary = primary || null; S.back = back || null;
   $('#view').replaceChildren(...nodes.flat().filter(x => x != null));
   updateSoundLabels();
@@ -580,34 +659,49 @@ function pickedText() {
   if (S.symptoms.has('all')) return t('allPicked');
   return SYM_KEYS.filter(k => S.symptoms.has(k)).map(k => t('sym')[k][0]).join(', ');
 }
-const OS_POSE = { windows: 'happy', mac: 'confident', linux: 'arrogant' };
 const screenEl = $('#screen');
 screenEl.addEventListener('animationend', (e) => { if (e.animationName === 'crtflick') screenEl.classList.remove('crt'); });
 function crtFlicker() { screenEl.classList.remove('crt'); void screenEl.offsetWidth; screenEl.classList.add('crt'); }
 function viewAsk() {
-  const pose = S.msg ? 'confused' : (OS_POSE[S.os] || 'happy');
+  // vinkar när man kommer in i D.A.G.A.G.; har man valt Windows/Mac/Linux sitter den vid datorn
+  const pose = S.msg ? 'worried' : S.osPicked ? 'laptop' : 'waving';
   const osRow = h('div', { class: 'osrow' }, t('osLabel'),
     ['windows', 'mac', 'linux'].map(o => h('button', {
-      type: 'button', class: S.os === o ? 'on' : '', onclick: (e) => { const same = S.os === o; S.os = o; e.currentTarget.blur(); viewAsk(); tick(); if (!same) crtFlicker(); }
+      type: 'button', class: S.os === o ? 'on' : '', onclick: (e) => { const same = S.os === o; S.os = o; S.osPicked = true; e.currentTarget.blur(); viewAsk(); tick(); if (!same) crtFlicker(); }
     }, o === 'mac' ? 'Mac' : o === 'linux' ? 'Linux' : 'Windows')));
   setView('ask', [
     tabsBar(t('tabAsk')),
-    h('div', { class: 'flow' },
+    h('div', { class: 'flow ask' },
       h('div', null,
         h('h1', null, 'D.A.G.A.G.'), h('h2', null, t('subtitle')),
         S.msg ? h('div', { class: 'msg amber' }, '▲ ' + S.msg) : null,
         h('div', { class: 'lead' }, t('askLead')),
         h('p', { class: 'dim' }, t('askReads')),
-        h('p', null, t('askRuns')),
-        h('p', null, t('askSafe')),
+        h('p', null, t(fixarOn() ? 'askRunsFix' : 'askRuns')),
+        h('p', null, t(fixarOn() ? 'askSafeFix' : 'askSafe')),
         h('div', { class: 'btnrow' },
           btn('▶ ' + t('approve'), approve, 'big', true), btn(t('cancel'), cancelAsk, 'big sec'),
+          btn(ph('btn'), viewPhoneChoose, 'sec'),
           h('a', { class: 'link', href: '#', onclick: (e) => { e.preventDefault(); viewMenu(); } }, t('pick'))),
-        h('div', { class: 'hint' }, t('picked') + pickedText() + (S.when ? ' · ' + t(WHEN_KEYS.find(w => w[0] === S.when)[1]) : '')),
-        osRow),
+        h('div', { class: 'hint' }, t('picked') + pickedText() + (S.when ? ' · ' + t(WHEN_KEYS.find(w => w[0] === S.when)[1]) : ''), '  ·  ',
+          h('a', { class: 'link', href: '/pc/datorer', onclick: (e) => { e.preventDefault(); viewComputers(); } }, t('histLink'))),
+        osRow,
+        fixarOption()),
       h('div', { class: 'side' }, mascot(pose))),
-    statusBar(t('barAsk'))
+    statusBar(barAskText())
   ], approve, cancelAsk);
+}
+/* Valet "Erbjud fixar efteråt": bara Windows, och bara om lådan har F.I.X.A.R. (info.fixar). Av som standard. */
+const fixarPossible = () => S.os === 'windows' && !!(S.info && S.info.fixar);
+const fixarOn = () => fixarPossible() && S.fixarOpt;
+const barAskText = () => t(fixarOn() ? 'barAskFix' : 'barAsk');
+function fixarOption() {
+  if (!fixarPossible()) return null;
+  const on = S.fixarOpt;
+  return h('div', { class: 'fxopt' },
+    h('button', { type: 'button', class: 'fxbox', role: 'checkbox', 'aria-checked': on ? 'true' : 'false', onclick: (e) => { S.fixarOpt = !S.fixarOpt; viewAsk(); tick(); const b = $('.fxbox'); if (b) b.focus(); } },
+      h('span', { class: 'box' }, on ? '[■]' : '[ ]'), ' ' + t('fxOpt')),
+    h('div', { class: 'hint' }, t('fxOptSub')));
 }
 function cancelAsk() { viewCancelled(); }
 function viewCancelled() {
@@ -617,8 +711,8 @@ function viewCancelled() {
     h('div', { class: 'flow' },
       h('div', null, h('div', { class: 'lead', style: 'margin-top:60px;font-size:54px' }, t('cancelled')), h('p', { class: 'dim' }, t('cancelledSub')),
         h('div', { class: 'btnrow' }, btn('▶ ' + t('restart'), toAsk, 'big', true))),
-      h('div', { class: 'side' }, mascot('relieved'))),
-    statusBar(t('barAsk'))
+      h('div', { class: 'side' }, mascot('waving'))),
+    statusBar(barAskText())
   ], toAsk, toAsk);
 }
 function toAsk(msg) { stopPolling(); S.msg = typeof msg === 'string' ? msg : ''; S.busy = false; viewAsk(); }
@@ -647,8 +741,8 @@ function viewMenu() {
     h('div', { class: 'cols' },
       h('div', null, list, h('div', { class: 'hint', style: 'margin-top:8px' }, t('menuHint'))),
       h('div', { class: 'panel' }, desc, h('div', { style: 'margin-top:22px;font-size:26px' }, t('menuWhen')), whenRow,
-        mascot('confident'), btn('▶ ' + t('menuDone'), viewAsk, 'big', true))),
-    statusBar(t('barAsk'))
+        mascot('pointing'), btn('▶ ' + t('menuDone'), viewAsk, 'big', true))),  // pekar mot knappen
+    statusBar(barAskText())
   ], viewAsk, viewAsk);
 }
 
@@ -658,8 +752,9 @@ async function approve() {
   S.busy = true; S.msg = '';
   try {
     const body = { os: S.os, symptoms: SYM_KEYS.filter(k => S.symptoms.has(k)), start: S.when, lang: S.lang };
+    if (fixarPossible() && S.fixarOpt) body.fixar = true;
     const r = await api('/pc/start', { method: 'POST', headers: { 'X-Dagag': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    S.start = r; S.token = String(r.token || ''); S.pstate = 'waiting'; S.pollFail = 0; S.demoT0 = Date.now();
+    S.start = r; S.token = String(r.token || ''); S.tokRun = null; S.pstate = 'waiting'; S.pollFail = 0; S.demoT0 = Date.now();
     S.busy = false;
     viewDownload(true);
     startPolling();
@@ -730,7 +825,7 @@ function viewCommand() {
         h('ol', null, h('li', null, S.os === 'mac' ? t('cmdMac') : t('cmdLinux')), h('li', null, t('cmdPaste')), h('li', null, t('openBlack'))),
         h('div', { class: 'notice warn' }, t('cmdWork')),
         h('div', { class: 'btnrow' }, btn('▶ ' + t('cmdNext'), viewWait, 'big', true))),
-      h('div', { class: 'side' }, mascot('confident'))),
+      h('div', { class: 'side' }, mascot('laptop'))),
     statusBar(t('barWait'))
   ], viewWait, () => toAsk());
 }
@@ -760,7 +855,7 @@ function viewWait() {
     h('div', { class: 'flow' },
       h('div', null, h('h3', { class: 'cur', id: 'w-head' }, t('waitHead')), h('p', { id: 'w-text' }), h('div', { class: 'pbar' }, h('i')), h('p', { class: 'dim', id: 'w-keep' }), h('div', { id: 'w-extra' }),
         h('div', { class: 'btnrow' }, btn(t('cancel'), () => toAsk(), 'sec'))),
-      h('div', { class: 'side' }, mascot('thoughtful'))),
+      h('div', { class: 'side' }, mascot('reading'))),
     statusBar(t('barWait'))
   ], null, () => toAsk());
   updateWait();
@@ -776,14 +871,14 @@ function updateWait() {
   } else extra.replaceChildren();
 }
 function startPolling() { stopPolling(); S.pollTimer = setInterval(poll, 3000); poll(); }
-function stopPolling() { if (S.pollTimer) clearInterval(S.pollTimer); S.pollTimer = null; }
+function stopPolling() { if (S.pollTimer) clearInterval(S.pollTimer); S.pollTimer = null; stopFixar(); if (typeof stopPhone === 'function') stopPhone(); }
 async function poll() {
   const token = S.token;
   try {
     const r = await api('/pc/status?token=' + encodeURIComponent(token));
     if (token !== S.token || !S.pollTimer) return;
     S.pollFail = 0; S.pstate = r.state;
-    if (r.state === 'done') { stopPolling(); loadReport(r.run_id); }
+    if (r.state === 'done' || r.state === 'fixing') { stopPolling(); S.tokRun = r.state === 'fixing' ? Number(r.run_id) : null; loadReport(r.run_id); }
     else if (r.state === 'expired') toAsk(t('errExpired'));
     else if (r.state === 'running') { if (S.view !== 'wait') viewWait(); else updateWait(); }
     else updateWait();
@@ -827,13 +922,24 @@ function showReport(resp) {
   const runId = Number(resp.run_id);
 
   /* flikar */
-  const rtabs = h('div', { class: 'tabs' }, rt('rTabs').map((name, i) => h('button', { class: 'tab', type: 'button', onclick: () => setTab(i) }, name, h('span', { class: 'k' }, String(i + 1)))));
-  const panes = ['status', 'findings', 'ladders', 'system', 'handoff', 'cable'].map(k => h('div', { class: 'pane' + (k === 'ladders' || k === 'system' || k === 'cable' ? ' scroll' : ''), id: 'p-' + k }));
-  const [pStatus, pFind, pLad, pSys, pHand, pCable] = panes;
+  const hasFixar = !!(resp.fixar && resp.fixar.offered);
+  /* En telefonrapport (platform android/ios) har inga stegar, ingen kabel och ingen översiktstext till IT: de flikarna döljs. */
+  const isPhone = R.platform === 'android' || R.platform === 'ios';
+  const ALL_PANES = ['status', 'findings', 'ladders', 'system', 'handoff', 'cable'];
+  const KEEP = isPhone ? ['status', 'findings', 'system'] : ALL_PANES;
+  S.paneKeys = KEEP.concat(hasFixar ? ['fixar'] : []);
+  S.fx.ntabs = S.paneKeys.length; S.fx.tab = hasFixar ? S.paneKeys.length - 1 : -1;
+  stopFixar();
+  const rtabs = h('div', { class: 'tabs' }, KEEP.map(k => rt('rTabs')[ALL_PANES.indexOf(k)]).concat(hasFixar ? [t('fxTab')] : []).map((name, i) => h('button', { class: 'tab', type: 'button', 'data-fx': i === S.fx.tab ? '1' : null, onclick: () => setTab(i) }, name, h('span', { class: 'k' }, String(i + 1)))));
+  const mkPane = (k) => h('div', { class: 'pane' + (k === 'status' || k === 'ladders' || k === 'system' || k === 'cable' || k === 'fixar' ? ' scroll' : ''), id: 'p-' + k });
+  const P = {}; ALL_PANES.concat(['fixar']).forEach(k => { P[k] = mkPane(k); });
+  const panes = S.paneKeys.map(k => P[k]);  // flikarna som inte visas byggs men sätts aldrig in i sidan
+  const { status: pStatus, findings: pFind, ladders: pLad, system: pSys, handoff: pHand, cable: pCable } = P;
 
   /* STATUS */
   const say = overall === 'Error' ? rt('sayError') : overall === 'Warning' ? rt('sayWarning') : rt('sayOK');
-  const pose = overall === 'Error' ? 'distressed' : overall === 'Warning' ? 'uncomfortable' : 'happy';
+  /* Fel = bekymrad, varningar = tänker, allt bra = tummen upp. Hittat något men inget förslag att åtgärda (man får kolla själv) = axelryckning. */
+  const pose = !S.F.length || (causes.length && !causes.some(c => c.fix)) ? 'shrug' : overall === 'Error' ? 'worried' : overall === 'Warning' ? 'thinking' : 'thumbsup';
   const cls = overall === 'Error' ? 'red' : overall === 'Warning' ? 'amber' : '';
   const dlButtons = h('div', { style: 'margin-top:8px' }, dlLinks(runId));
   pStatus.append(
@@ -863,7 +969,11 @@ function showReport(resp) {
   const det = R.detected && typeof R.detected === 'object' ? R.detected : {};
   const idn = S.rlang === 'sv' ? { entra_registered: 'Entra-registrerad', entra_joined: 'Entra-ansluten', ad: 'Active Directory', local: 'Lokalt konto' } : { entra_registered: 'Entra registered', entra_joined: 'Entra joined', ad: 'Active Directory', local: 'Local account' };
   const kv = (a, b) => h('div', null, h('span', null, a), h('span', null, str(b)));
-  pSys.append(h('div', { class: 'sec-h' }, rt('rThisPc')), h('div', { class: 'facts' }, Object.entries(facts).map(([k, v]) => kv(k, v))),
+  if (isPhone) {
+    const FL = PH[S.rlang].facts, noteList = notChecked.map(x => h('div', null, h('span', null, str(x.what)), h('span', null, str(x.text))));
+    pSys.append(h('div', { class: 'sec-h' }, PH[S.rlang].sysPhone), h('div', { class: 'facts' }, Object.entries(facts).map(([k, v]) => kv(FL[k] || k, v))),
+      noteList.length ? [h('div', { class: 'sec-h', style: 'margin-top:22px' }, PH[S.rlang].sysNot), h('div', { class: 'facts' }, noteList)] : null);
+  } else pSys.append(h('div', { class: 'sec-h' }, rt('rThisPc')), h('div', { class: 'facts' }, Object.entries(facts).map(([k, v]) => kv(k, v))),
     h('div', { class: 'sec-h', style: 'margin-top:22px' }, rt('rSetup')),
     h('div', { class: 'facts' }, kv(rt('rIdentity'), idn[det.identity] || det.identity), kv(rt('rMgmt'), str(det.management) + (det.management_server ? ' (' + str(det.management_server) + ')' : '')),
       kv(rt('rDevice'), det.device), kv(rt('rCloud'), (Array.isArray(det.cloud) ? det.cloud : []).join(', ').replace('m365', 'Microsoft 365'))));
@@ -897,8 +1007,9 @@ function showReport(resp) {
     h('div', { class: 'grow' }, sp('red', 'ERR ' + err), '  ', sp('amber', 'WARN ' + warn), '  OK ' + ok),
     h('div', null, rt('rBarHint')), h('div', { class: 'snd' }, soundLabel()), h('div', { class: 'clock' }, clockText()));
 
-  setView('report', [rtabs, ...panes, bar], null, () => toAsk());
+  setView('report', [rtabs, ...panes, bar], null, () => { if (!S.fx.live) toAsk(); });
   setTab(0);
+  if (hasFixar) startFixar(resp);
   beep(520, .1, .05, 'sine'); setTimeout(() => beep(err ? 330 : 780, .2, .05, 'sine'), 120);
 }
 /* Nedladdningsknappar. Länkarna byggs av körnings-id som ett tal, aldrig av serverns text. */
@@ -928,11 +1039,420 @@ function renderFindings() {
   const s = $('#flist .sel'); if (s) s.scrollIntoView({ block: 'nearest' });
 }
 function setTab(i) {
-  const n = 6; S.rtab = (i + n) % n;
+  const n = S.fx.ntabs; S.rtab = (i + n) % n;
   document.querySelectorAll('#view > .tabs .tab').forEach((el, j) => el.classList.toggle('on', j === S.rtab));
-  ['status', 'findings', 'ladders', 'system', 'handoff', 'cable'].forEach((k, j) => $('#p-' + k).classList.toggle('on', j === S.rtab));
+  S.paneKeys.forEach((k, j) => $('#p-' + k).classList.toggle('on', j === S.rtab));
   if (S.rtab === 1) renderFindings();
   beep(1000, .03);
+}
+
+/* ================= F.I.X.A.R.: förslag, Ja/Nej och resultat =================
+   F.I.X.A.R. körs på datorn och skickar sina förslag till D.A.G.A.G., som bara visar dem här. Inget körs utan att
+   personen klickar JA, KÖR i den här sidan. NEJ är förvalt (fokus, ENTER). D.A.G.A.G. skapar aldrig något förslag själv. */
+const FX_ICON = { fixed: () => sp('', '✔'), done: () => sp('', '✔'), still_there: () => sp('red', '✖'), failed: () => sp('red', '✖'), skipped: () => sp('amber', '–'), declined: () => sp('dim', '–'), not_allowed: () => sp('amber', '⚿') };
+const STAGE_ICON = { starting: '▶', checking: '…', nothing_to_fix: '✔', proposals: '▶', waiting_answer: '?', waiting_admin: '⚿', admin_declined: '▲', running: '▶', verifying: '…', done: '✔', error: '✖' };
+const stageLabel = (st) => t({ starting: 'fxStageStarting', checking: 'fxStageChecking', nothing_to_fix: 'fxStageNothing', proposals: 'fxStageProposals', waiting_answer: 'fxStageWaitAnswer', waiting_admin: 'fxStageWaitAdmin', admin_declined: 'fxStageDeclined', running: 'fxStageRunning', verifying: 'fxStageVerifying', done: 'fxStageDone', error: 'fxStageError' }[st] || 'fxStageChecking');
+function stopFixar() { if (S.fx.timer) clearInterval(S.fx.timer); S.fx.timer = null; S.fx.live = false; }
+function startFixar(resp) {
+  const fx = S.fx, f = resp.fixar || {};
+  fx.lastEvt = Date.now(); fx.sig = ''; fx.focusNonce = ''; fx.data = null; fx.sending = false; fx.err = false; fx.fails = 0; fx.since = Date.now(); fx.runId = Number(resp.run_id);
+  /* Live bara när den här sidan äger token för just den här körningen och F.I.X.A.R. inte är klar. */
+  fx.live = f.state === 'fixing' && !!S.token && S.tokRun === fx.runId;
+  fx.data = { state: f.state, proposals: null, stored: f, final: f.final || null, expired: false, events: [] };
+  renderFixar();
+  if (fx.live) { fx.timer = setInterval(pollFixar, 2000); pollFixar(); }
+}
+async function pollFixar() {
+  const fx = S.fx, token = S.token;
+  try {
+    const r = await api('/pc/fixar/status?token=' + encodeURIComponent(token));
+    if (token !== S.token || !fx.timer) return;
+    fx.fails = 0;
+    const evs = Array.isArray(r.events) ? r.events : [];
+    if (evs.length !== ((fx.data && fx.data.events) || []).length) fx.lastEvt = Date.now();
+    fx.data = { state: r.state, proposals: Array.isArray(r.proposals) ? r.proposals : [], final: r.final || null, stored: null, expired: false, events: evs };
+    if (r.state !== 'fixing') { stopFixar(); renderFixar(); beep(660, .12, .05, 'sine'); return; }
+    renderFixar();
+  } catch (e) {
+    if (token !== S.token) return;
+    if (e.status === 404) { await fixarExpired(); return; }
+    fx.fails++;
+  }
+}
+/* Token slut (30 min eller omstart): visa det som sparats i körningen, utan kommandon. */
+async function fixarExpired() {
+  const fx = S.fx; stopFixar();
+  try {
+    const r = await api('/pc/runs/' + encodeURIComponent(fx.runId) + '.json');
+    const f = r.fixar || {};
+    fx.data = { state: f.state, proposals: null, stored: f, final: f.final || null, expired: f.state !== 'done' };
+  } catch (e) { fx.data = { state: 'fixing', proposals: null, stored: {}, final: null, expired: true }; }
+  renderFixar();
+}
+async function fixarDecide(nonce, answer, ev) {
+  const fx = S.fx;
+  if (fx.sending || !fx.live) return;
+  if (answer === 'yes' && !(ev && ev.isTrusted)) return; /* ett JA måste vara ett riktigt klick, aldrig något som skripten skapat */
+  fx.sending = true; fx.err = false; renderFixar();
+  try {
+    await api('/pc/fixar/decide', { method: 'POST', headers: { 'X-Dagag': '1', 'X-Dagag-Token': S.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ nonce: nonce, answer: answer }) });
+    tick();
+  } catch (e) { if (e.status !== 409) fx.err = true; }
+  fx.sending = false;
+  await pollFixar();
+  renderFixar();
+}
+function fixarRisk(r) { return { low: t('fxRiskLow'), medium: t('fxRiskMed'), high: t('fxRiskHigh') }[r] || str(r).toUpperCase(); }
+/* En rad per förslag med läge och resultat. */
+function fixarRow(p) {
+  const res = p.result;
+  let line, cls = '';
+  if (res) { line = t('fxRes')[res] || str(res).toUpperCase(); cls = res === 'still_there' || res === 'failed' ? 'red' : res === 'fixed' || res === 'done' ? '' : 'amber'; }
+  else if (p.answer === 'yes') line = t('fxStateYes');
+  else if (p.answer === 'no') line = p.timed_out ? t('fxStateTimeout') : t('fxStateNo');
+  else line = '';
+  const ico = res ? (FX_ICON[res] || (() => sp('', '·')))() : p.answer === 'yes' ? sp('amber', '▶') : sp('dim', '–');
+  return h('div', { class: 'fxrow' }, h('span', { class: 'i' }, ico), h('div', null, h('b', null, str(p.title) || str(p.fix_id)), h('div', { class: 'sm ' + cls }, line, p.error && res ? ' – ' + str(p.error) : ''),
+    p.answer === 'yes' && !res ? h('div', { class: 'pbar run' }, h('i')) : null));
+}
+function fixarCard(p, morePending) {
+  const fx = S.fx, risky = p.risk !== 'low';
+  const no = h('button', { class: 'btn big no', type: 'button', 'data-fxno': '1', disabled: fx.sending ? 'disabled' : null, onclick: (e) => fixarDecide(p.nonce, 'no', e) }, t('fxNo'));
+  const yes = risky ? null : h('button', { class: 'btn yes', type: 'button', disabled: fx.sending ? 'disabled' : null, onclick: (e) => fixarDecide(p.nonce, 'yes', e) }, t('fxYes'));
+  return h('div', { class: 'fxcard' },
+    h('div', { class: 'lab' }, t('fxAsk')),
+    h('h3', null, str(p.title)),
+    h('p', { class: 'ex' }, str(p.explain)),
+    p.warn ? h('div', { class: 'notice warn' }, h('b', null, t('fxWarnH')), str(p.warn)) : null,
+    h('div', { class: 'meta' }, t('fxRisk') + ': ', sp(risky ? 'amber' : '', fixarRisk(p.risk)), '  ·  ', p.admin ? t('fxAdmin') : t('fxNoAdmin')),
+    h('div', { class: 'lab' }, t('fxCmd')),
+    h('div', { class: 'cmd fxcmd', 'data-nonce': p.nonce }, str(p.command)),
+    risky ? h('div', { class: 'notice warn' }, t('fxRisky')) : null,
+    h('div', { class: 'btnrow' }, no, yes),
+    h('div', { class: 'hint' }, t('fxDefault')),
+    fx.sending ? h('div', { class: 'hint' }, t('fxSending')) : null,
+    fx.err ? h('div', { class: 'msg amber' }, '▲ ' + t('fxSendErr')) : null,
+    morePending ? h('div', { class: 'hint' }, t('fxMore')(morePending)) : null);
+}
+function renderFixar() {
+  const pane = $('#p-fixar'), fx = S.fx, d = fx.data;
+  if (!pane || !d) return;
+  const live = Array.isArray(d.proposals);
+  const items = live ? d.proposals : ((d.stored && d.stored.items) || []);
+  const pending = live ? items.filter(p => p.answer === 'pending' && !p.result) : [];
+  const final = d.final;
+  const done = d.state === 'done' && !!final;
+  const ev = Array.isArray(d.events) ? d.events : [], last = ev.length ? ev[ev.length - 1] : null;
+  const quiet = fx.live && !done && !pending.length && Date.now() - fx.lastEvt > 60000; /* inget från datorn på en minut */
+  /* Rita om bara när något ändrats, så att fokus på NEJ inte hoppar var 2:a sekund. */
+  const sig = JSON.stringify([d.state, d.expired, items.map(p => [p.nonce, p.answer, p.result, p.timed_out]), !!final, fx.sending, fx.err, fx.live, fx.fails >= 3, ev.length, last && last.stage, quiet]);
+  if (sig === fx.sig) return;
+  fx.sig = sig;
+  const results = done ? final.items.map(i => i.result) : items.map(p => p.result).filter(Boolean);
+  const nFixed = results.filter(r => r === 'fixed').length, bad = results.some(r => r === 'still_there' || r === 'failed');
+  let pose, say;
+  if (pending.length) { pose = 'pointing'; say = t('fxSay').ask; }
+  else if (done || d.expired) { pose = bad ? 'worried' : nFixed ? 'thumbsup' : 'shrug'; say = bad ? (results.includes('failed') ? t('fxSay').failed : t('fxSay').still) : nFixed ? t('fxSay').fixed : results.length ? t('fxSay').no : t('fxSay').none; }
+  else {
+    const st = last && last.stage;
+    pose = { waiting_answer: 'pointing', waiting_admin: 'pointing', error: 'worried', admin_declined: 'worried', nothing_to_fix: 'shrug' }[st] || 'laptop';  // F.I.X.A.R. jobbar på datorn
+    say = st ? stageLabel(st) : t('fxSay').wait;
+  }
+  const left = [];
+  /* Stor rad med var F.I.X.A.R. är just nu, tills något ska besvaras eller allt är klart */
+  if (!done && !d.expired && !pending.length) {
+    left.push(h('div', { class: 'fxbig' }, last ? h('div', { class: 'lab' }, stageLabel(last.stage)) : null, h('h3', { class: 'cur' }, last ? str(last.text) : t('fxWait')),
+      !last || ['starting', 'checking', 'running', 'verifying', 'waiting_admin'].includes(last.stage) ? h('div', { class: 'pbar' }, h('i')) : null,
+      !last ? h('p', { class: 'dim' }, t('fxWaitSub')) : null));
+  }
+  if (pending.length) left.push(fixarCard(pending[0], pending.length - 1));
+  const shown = items.filter(p => !pending.includes(p));
+  if (shown.length) left.push(h('div', { class: 'fxlist' }, shown.map(fixarRow)));
+  if (done) {
+    const advice = final.items.filter(i => i.result === 'not_allowed');
+    left.push(h('div', { class: 'fxdone' }, h('h3', null, final.nothing_to_fix ? t('fxNothingHead') : t('fxDoneHead')),
+      !results.length ? h('p', null, final.nothing_to_fix ? t('fxNothingText') : t('fxDoneNone')) : null,
+      nFixed ? h('p', null, t('fxFixed')(nFixed)) : (results.length && !bad ? h('p', null, t('fxAllNo')) : null),
+      bad ? h('div', { class: 'notice warn' }, t('fxStill')) : null,
+      advice.length ? h('p', { class: 'dim' }, t('fxAdvice') + ': ' + advice.map(a => (a.matches && a.matches.length ? a.matches.join(', ') : str(a.fix_id))).join('; ')) : null,
+      (final.admin === false && !final.nothing_to_fix) ? h('p', { class: 'dim' }, t('fxNotAdmin')) : null,
+      final.library && final.library.version ? h('p', { class: 'dim sm' }, t('fxLib') + ': ' + str(final.library.version) + (final.library.sha256 ? ' (SHA256 ' + str(final.library.sha256).slice(0, 12) + '…)' : '')) : null,
+      final.invalid_entries && final.invalid_entries.length ? h('p', { class: 'dim sm' }, t('fxInvalid') + ': ' + final.invalid_entries.map(x => str(x.id)).join(', ')) : null));
+  }
+  if (ev.length) left.push(h('div', { class: 'fxlog' }, h('div', { class: 'lab' }, t('fxLog')),
+    ev.slice(-8).map(e => h('div', { class: 'ev ' + (e.stage === 'error' ? 'red' : e.stage === 'admin_declined' ? 'amber' : '') }, h('span', { class: 'i' }, STAGE_ICON[e.stage] || '·'), h('span', null, str(e.text))))));
+  if (quiet) left.push(h('div', { class: 'notice warn' }, t('fxQuiet')));
+  if (d.expired) left.push(h('div', { class: 'notice warn' }, live || fx.live ? t('fxExpired') : (d.stored && d.stored.state === 'fixing' ? t('fxNoLive') : t('fxExpired'))));
+  if (fx.fails >= 3 && fx.live) left.push(h('div', { class: 'msg amber' }, '▲ ' + t('waitLost')));
+  /* Finns panelen redan uppdateras den på plats, så att maskotens GIF inte startar om för varje ny händelse. */
+  const cols = pane.querySelector(':scope > .fxcols');
+  if (cols) {
+    cols.querySelector('.fxleft').replaceChildren(...left);
+    cols.querySelector('.say').textContent = say;
+    const im = cols.querySelector('.bubble img.mascot');
+    if (!im || im.getAttribute('data-pose') !== pose) { const nm = mascot(pose); im ? im.replaceWith(nm) : cols.querySelector('.bubble').append(nm); }
+  } else {
+    pane.replaceChildren(h('div', { class: 'fxcols' }, h('div', { class: 'fxleft' }, left), h('div', { class: 'bubble fxside' }, h('div', { class: 'say' }, say), mascot(pose))));
+  }
+  /* Ett väntande förslag: NEJ får fokus (en gång per förslag) och ENTER = nej. */
+  S.primary = pending.length ? () => { if (S.rtab === S.fx.tab) fixarDecide(pending[0].nonce, 'no'); } : null;
+  const tabEl = document.querySelector('#view > .tabs .tab[data-fx]');
+  if (tabEl) { tabEl.firstChild.textContent = pending.length ? t('fxTabPending') : t('fxTab'); tabEl.classList.toggle('amber', pending.length > 0); }
+  if (pending.length && fx.focusNonce !== pending[0].nonce) {
+    fx.focusNonce = pending[0].nonce;
+    setTab(fx.tab);  /* ett nytt förslag tar fram F.I.X.A.R.-fliken */
+    beep(880, .1, .05, 'sine');
+    const b = pane.querySelector('[data-fxno]'); if (b) b.focus();
+  } else if (pending.length && fx.sending === false && !pane.contains(document.activeElement)) {
+    const b = pane.querySelector('[data-fxno]'); if (b && S.rtab === fx.tab) b.focus();
+  }
+}
+
+/* ================= Tidigare körningar (/pc/datorer) =================
+   Samma åtkomstregel som körningarna själva (CONTRACT 12b.8): bara den här klienten under den här uppstarten. */
+async function viewComputers() {
+  stopPolling();
+  setView('computers', [tabsBar(t('tabHist')), h('div', { class: 'pane on scroll hist', id: 'p-hist' }, h('h3', { class: 'cur' }, t('histHead'))), statusBar(barAskText())], toAsk, toAsk);
+  let data;
+  try { data = await api('/pc/datorer.json'); } catch (e) { $('#p-hist').replaceChildren(h('div', { class: 'msg amber' }, '▲ ' + t('histErr')), btn(t('histBack'), () => toAsk(), 'sec')); return; }
+  const cs = Array.isArray(data.computers) ? data.computers : [];
+  const fxText = (f) => !f || !f.offered ? t('histNoFix') : f.state !== 'done' ? t('histOpenFix') : (f.fixed && f.fixed.length ? t('histFixed')(f.fixed.join(', ')) : t('histNothingFixed'));
+  const ovCls = { OK: '', DEGRADED: 'amber', FAILED: 'red' };
+  $('#p-hist').replaceChildren(h('div', { class: 'hhead' }, h('div', null, h('h3', null, t('histHead')), h('p', { class: 'dim' }, t('histNote'))), mascot('reading', 'hm')),
+    ...(cs.length ? cs.map(c => h('div', { class: 'hcomp' }, h('h4', null, str(c.name)),
+      (Array.isArray(c.runs) ? c.runs : []).map(r => h('div', { class: 'hrun' },
+        h('span', { class: 'when' }, str(r.created).replace('T', ' ').slice(0, 16)),
+        sp('ov ' + (ovCls[r.overall] || ''), t('h' + r.overall) || str(r.overall)),
+        h('span', { class: 'fxs' }, fxText(r.fixar)),
+        Number.isInteger(r.run_id) ? h('button', { class: 'btn', type: 'button', onclick: () => loadReport(r.run_id) }, t('histOpen')) : null)))) : [h('p', null, t('histNone'))]),
+    btn(t('histBack'), () => toAsk(), 'sec'));
+}
+
+/* ================= Telefonläge: Pin kör D.U.B.A.R.:s telefonkoll själv (CONTRACT.md 12c) =================
+   Flöde: välj Android/GrapheneOS eller iPhone -> instruktioner -> Pin tittar var 2:a s efter en telefon (GET /pc/phone/status)
+   -> (iPhone) PARA IHOP efter klick -> KOLLA TELEFONEN (POST /pc/phone/check) -> rapporten i samma vy som för datorer.
+   Sidan får aldrig se serienummer, udid eller telefonens namn: bara "phone 1" och ett tillstånd. */
+const PH = {
+  sv: {
+    btn: 'Kolla en telefon', tab: 'TELEFON', tabHow: 'SÅ HÄR', tabStatus: 'TELEFON', tabRun: 'KOLLAR',
+    chooseHead: 'Vilken sorts telefon?', chooseLead: 'Koppla telefonen till D.A.G.A.G.:s USB-port. D.U.B.A.R. läser bara av den. Inget ändras på telefonen.',
+    android: 'ANDROID / GRAPHENEOS', ios: 'IPHONE', back: 'TILLBAKA',
+    anon: 'Dölj telefonens modell i rapporten (anonymisera)', anonSub: 'Rapporten får en kod i stället för modellen. Serienummer och namn sparas aldrig, oavsett.',
+    howAndroid: 'ANDROID', howGos: 'GRAPHENEOS', howIos: 'IPHONE',
+    stepsAndroid: ['Öppna Inställningar > Om telefonen och tryck på Byggnummer 7 gånger.', 'Gå till Inställningar > System > Utvecklaralternativ och slå på USB-felsökning.', 'Koppla in telefonen i D.A.G.A.G.:s USB-port.', 'Tryck Tillåt på frågan "Tillåt USB-felsökning?" på telefonen.'],
+    stepsGos: ['Lås upp telefonen först. USB-data är avstängt när den är låst, och då syns den inte för D.A.G.A.G.', 'Öppna Inställningar > Om telefonen och tryck på Byggnummer 7 gånger.', 'Gå till Inställningar > System > Utvecklaralternativ och slå på USB-felsökning.', 'Koppla in telefonen, håll den upplåst och tryck Tillåt på frågan på skärmen.'],
+    stepsIos: ['Lås upp iPhonen.', 'Koppla in den i D.A.G.A.G.:s USB-port.', 'Tryck Lita på när iPhonen frågar "Lita på den här datorn?" och skriv koden.'],
+    noteAndroid: 'Slå av USB-felsökning igen när du är klar: Inställningar > System > Utvecklaralternativ > USB-felsökning.',
+    noteGos: 'Slå av USB-felsökning igen när du är klar. Den öppnar telefonen mot kabeln, och det är just det GrapheneOS annars stänger.',
+    noteIos: 'Att lita på en dator sparar ett förtroendebevis på iPhonen och på D.A.G.A.G. Du kan ta bort det på iPhonen under Inställningar > Allmänt > Överför eller nollställ iPhone > Nollställ > Nollställ plats och integritet.',
+    gos: 'Kör telefonen GrapheneOS?', gosYes: 'Ja, GrapheneOS', gosNo: 'Nej, vanlig Android',
+    next: 'JAG HAR GJORT DET', statusHead: 'D.A.G.A.G. letar efter telefonen', pollNote: 'Sidan tittar var 2:a sekund. Du behöver inte trycka på något.',
+    notools: 'Verktygen för den här telefonen saknas på D.A.G.A.G.', install: 'Installera på D.A.G.A.G. (via SSH):', noScript: 'D.U.B.A.R.:s telefonkoll saknas på D.A.G.A.G. (phone/dubar-phone.sh).',
+    none: 'Ingen telefon hittad', noneT: 'Kolla kabeln (en del kablar laddar bara), prova en annan USB-port och gå igenom stegen igen.',
+    otherKind: 'Det sitter en annan sorts telefon i. Gå tillbaka och välj rätt sort.',
+    unauthorized: 'Tryck Tillåt på telefonen', unauthorizedT: 'Titta på telefonens skärm och tryck Tillåt på frågan om USB-felsökning. Kryssa i "Tillåt alltid från den här datorn" om du vill.',
+    offline: 'Telefonen är inte redo', offlineT: 'Dra ur kabeln, lås upp telefonen och koppla in den igen.',
+    noperm: 'D.A.G.A.G. får inte röra USB-porten', nopermT: 'Telefonen syns men D.A.G.A.G. saknar rättighet. Be den som installerat lådan kolla udev-regeln (deploy/51-dagag-android.rules, INSTALL.md "Telefonläget").',
+    notPaired: 'iPhonen litar inte på D.A.G.A.G. än', notPairedT: 'Lås upp iPhonen och klicka PARA IHOP. Ihopparningen sparar ett förtroendebevis på både iPhonen och D.A.G.A.G. Tryck sedan Lita på på iPhonen och skriv koden.',
+    pair: 'PARA IHOP', pairing: 'Paras ihop…', pairFail: 'Det gick inte än. Lås upp iPhonen, tryck Lita på och klicka PARA IHOP igen.', pairOk: 'Ihopparad.',
+    ready: 'Telefonen är redo', readyT: 'D.A.G.A.G. ser telefonen. Kollen tar en halv minut och ändrar ingenting på den.', check: 'KOLLA TELEFONEN',
+    several: 'Flera telefoner är anslutna. Bara den första kollas.',
+    runHead: 'D.U.B.A.R. kollar telefonen', runT: 'Låt telefonen sitta kvar och vara upplåst. Det tar en halv minut.', runKeep: 'Dra inte ur kabeln.',
+    errNo_phone: 'Telefonen försvann innan kollen hann börja. Kontrollera kabeln och försök igen.', errTimeout: 'Kollen tog för lång tid och avbröts. Lås upp telefonen och försök igen.',
+    errBad_results: 'Kollen gav ett svar som D.A.G.A.G. inte kunde läsa.', errFailed: 'Kollen gick inte att köra.', errBusy: 'En telefonkoll pågår redan.', errStart: 'Kollen kunde inte startas.',
+    barStatus: 'D.U.B.A.R. läser bara. Inget ändras på telefonen.', serverLost: 'Tappade kontakten med D.A.G.A.G.',
+    sysPhone: 'TELEFONEN', sysNot: 'INTE KONTROLLERAT',
+    facts: { platform: 'Plattform', model: 'Modell', maker: 'Tillverkare', android_version: 'Androidversion', build: 'Bygge', os_flavor: 'Programvara', security_patch: 'Säkerhetsuppdatering', patch_age_days: 'Uppdateringens ålder (dagar)', battery_level: 'Batterinivå (%)', battery_health: 'Batterihälsa', battery_health_percent: 'Batterihälsa (%)', battery_temp_c: 'Batteritemperatur (°C)', battery_capacity_percent: 'Batterikapacitet (% av nytt)', battery_cycles: 'Laddcykler', storage_free_percent: 'Ledigt utrymme (%)', uptime_days: 'Igång i (dagar)', product_type: 'Produkttyp', ios_version: 'iOS-version', ios_build: 'iOS-bygge' }
+  },
+  en: {
+    btn: 'Check a phone', tab: 'PHONE', tabHow: 'HOW TO', tabStatus: 'PHONE', tabRun: 'CHECKING',
+    chooseHead: 'Which kind of phone?', chooseLead: 'Plug the phone into the USB port of D.A.G.A.G. D.U.B.A.R. only reads it. Nothing is changed on the phone.',
+    android: 'ANDROID / GRAPHENEOS', ios: 'IPHONE', back: 'BACK',
+    anon: 'Hide the phone model in the report (anonymize)', anonSub: 'The report gets a code instead of the model. Serial number and name are never saved, either way.',
+    howAndroid: 'ANDROID', howGos: 'GRAPHENEOS', howIos: 'IPHONE',
+    stepsAndroid: ['Open Settings > About phone and tap Build number 7 times.', 'Go to Settings > System > Developer options and turn on USB debugging.', 'Plug the phone into the USB port of D.A.G.A.G.', 'Tap Allow on the "Allow USB debugging?" question on the phone.'],
+    stepsGos: ['Unlock the phone first. USB data is off while it is locked, and then D.A.G.A.G. cannot see it.', 'Open Settings > About phone and tap Build number 7 times.', 'Go to Settings > System > Developer options and turn on USB debugging.', 'Plug the phone in, keep it unlocked and tap Allow on the question on the screen.'],
+    stepsIos: ['Unlock the iPhone.', 'Plug it into the USB port of D.A.G.A.G.', 'Tap Trust when the iPhone asks "Trust This Computer?" and type the code.'],
+    noteAndroid: 'Turn USB debugging off again when you are done: Settings > System > Developer options > USB debugging.',
+    noteGos: 'Turn USB debugging off again when you are done. It opens the phone to the cable, which is exactly what GrapheneOS otherwise keeps closed.',
+    noteIos: 'Trusting a computer saves a trust record on the iPhone and on D.A.G.A.G. You can remove it on the iPhone under Settings > General > Transfer or Reset iPhone > Reset > Reset Location & Privacy.',
+    gos: 'Does the phone run GrapheneOS?', gosYes: 'Yes, GrapheneOS', gosNo: 'No, normal Android',
+    next: 'I HAVE DONE THAT', statusHead: 'D.A.G.A.G. is looking for the phone', pollNote: 'The page looks every 2 seconds. You do not need to press anything.',
+    notools: 'The tools for this phone are missing on D.A.G.A.G.', install: 'Install on D.A.G.A.G. (over SSH):', noScript: 'The phone check of D.U.B.A.R. is missing on D.A.G.A.G. (phone/dubar-phone.sh).',
+    none: 'No phone found', noneT: 'Check the cable (some only charge), try another USB port and go through the steps again.',
+    otherKind: 'A different kind of phone is connected. Go back and pick the right kind.',
+    unauthorized: 'Tap Allow on the phone', unauthorizedT: 'Look at the phone screen and tap Allow on the USB debugging question. Tick "Always allow from this computer" if you like.',
+    offline: 'The phone is not ready', offlineT: 'Unplug the cable, unlock the phone and plug it in again.',
+    noperm: 'D.A.G.A.G. may not touch the USB port', nopermT: 'The phone is visible but D.A.G.A.G. lacks permission. Ask whoever installed the box to check the udev rule (deploy/51-dagag-android.rules, INSTALL.md "Telefonläget").',
+    notPaired: 'The iPhone does not trust D.A.G.A.G. yet', notPairedT: 'Unlock the iPhone and click PAIR. Pairing saves a trust record on both the iPhone and D.A.G.A.G. Then tap Trust on the iPhone and type the code.',
+    pair: 'PAIR', pairing: 'Pairing…', pairFail: 'Not yet. Unlock the iPhone, tap Trust and click PAIR again.', pairOk: 'Paired.',
+    ready: 'The phone is ready', readyT: 'D.A.G.A.G. can see the phone. The check takes half a minute and changes nothing on it.', check: 'CHECK THE PHONE',
+    several: 'More than one phone is connected. Only the first is checked.',
+    runHead: 'D.U.B.A.R. is checking the phone', runT: 'Leave the phone plugged in and unlocked. It takes half a minute.', runKeep: 'Do not unplug the cable.',
+    errNo_phone: 'The phone disappeared before the check could start. Check the cable and try again.', errTimeout: 'The check took too long and was stopped. Unlock the phone and try again.',
+    errBad_results: 'The check gave an answer that D.A.G.A.G. could not read.', errFailed: 'The check could not be run.', errBusy: 'A phone check is already running.', errStart: 'The check could not be started.',
+    barStatus: 'D.U.B.A.R. only reads. Nothing is changed on the phone.', serverLost: 'Lost contact with D.A.G.A.G.',
+    sysPhone: 'THE PHONE', sysNot: 'NOT CHECKED',
+    facts: { platform: 'Platform', model: 'Model', maker: 'Maker', android_version: 'Android version', build: 'Build', os_flavor: 'Software', security_patch: 'Security patch', patch_age_days: 'Patch age (days)', battery_level: 'Battery level (%)', battery_health: 'Battery health', battery_health_percent: 'Battery health (%)', battery_temp_c: 'Battery temperature (°C)', battery_capacity_percent: 'Battery capacity (% of new)', battery_cycles: 'Charge cycles', storage_free_percent: 'Free storage (%)', uptime_days: 'On for (days)', product_type: 'Product type', ios_version: 'iOS version', ios_build: 'iOS build' }
+  }
+};
+const ph = (k) => (PH[S.lang][k] !== undefined ? PH[S.lang][k] : PH.en[k]);
+Object.assign(S, { phKind: '', phGos: false, phAnon: false, phTimer: null, phStatus: null, phFail: 0, phMsg: '', phBusy: false, phPairing: false, phRunning: false });
+const PHONE_POSE = { choose: 'phone', how: 'phone', none: 'shrug', unauthorized: 'pointing', offline: 'worried', noperm: 'worried', notPaired: 'pointing', ready: 'thumbsup', running: 'phone', notools: 'worried' };
+
+function stopPhone() { if (S.phTimer) clearInterval(S.phTimer); S.phTimer = null; }
+function phoneBar() { return statusBar(ph('barStatus')); }
+
+function viewPhoneChoose() {
+  stopPolling();
+  S.phMsg = '';
+  setView('phone-choose', [
+    tabsBar(ph('tab')),
+    h('div', { class: 'flow' },
+      h('div', null,
+        h('h3', null, ph('chooseHead')),
+        h('p', { class: 'dim' }, ph('chooseLead')),
+        h('div', { class: 'btnrow' },
+          btn('▶ ' + ph('android'), () => { S.phKind = 'android'; viewPhoneGos(); }, 'big', true),
+          btn('▶ ' + ph('ios'), () => { S.phKind = 'ios'; S.phGos = false; viewPhoneHow(); }, 'big')),
+        h('div', { class: 'fxopt' },
+          h('button', { type: 'button', class: 'fxbox', role: 'checkbox', 'aria-checked': S.phAnon ? 'true' : 'false', onclick: () => { S.phAnon = !S.phAnon; viewPhoneChoose(); tick(); const b = $('.fxbox'); if (b) b.focus(); } },
+            h('span', { class: 'box' }, S.phAnon ? '[■]' : '[ ]'), ' ' + ph('anon')),
+          h('div', { class: 'hint' }, ph('anonSub'))),
+        h('div', { class: 'btnrow' }, btn(ph('back'), () => toAsk(), 'sec'))),
+      h('div', { class: 'side' }, mascot(PHONE_POSE.choose))),
+    phoneBar()
+  ], null, () => toAsk());
+}
+function viewPhoneGos() {
+  setView('phone-gos', [
+    tabsBar(ph('tab')),
+    h('div', { class: 'flow' },
+      h('div', null, h('h3', null, ph('gos')),
+        h('div', { class: 'btnrow' }, btn('▶ ' + ph('gosNo'), () => { S.phGos = false; viewPhoneHow(); }, 'big', true), btn(ph('gosYes'), () => { S.phGos = true; viewPhoneHow(); }, 'big sec'),
+          btn(ph('back'), viewPhoneChoose, 'sec'))),
+      h('div', { class: 'side' }, mascot(PHONE_POSE.choose))),
+    phoneBar()
+  ], () => { S.phGos = false; viewPhoneHow(); }, viewPhoneChoose);
+}
+function viewPhoneHow() {
+  const ios = S.phKind === 'ios';
+  const key = ios ? 'Ios' : S.phGos ? 'Gos' : 'Android';
+  setView('phone-how', [
+    tabsBar('1  ' + ph('tabHow') + ' · ' + ph('how' + key)),
+    h('div', { class: 'flow wide' },
+      h('div', null,
+        h('h3', null, ph('how' + key)),
+        h('ol', null, ph('steps' + key).map(s => h('li', null, s))),
+        h('div', { class: 'notice warn' }, ph('note' + key)),
+        h('div', { class: 'btnrow' }, btn('▶ ' + ph('next'), () => { S.phMsg = ''; viewPhoneStatus(); }, 'big', true), btn(ph('back'), ios ? viewPhoneChoose : viewPhoneGos, 'sec'))),
+      h('div', { class: 'side' }, mascot(PHONE_POSE.how))),
+    phoneBar()
+  ], () => { S.phMsg = ''; viewPhoneStatus(); }, ios ? viewPhoneChoose : viewPhoneGos);
+}
+
+/* Telefonens läge: den första telefonen av vald sort. Rent funktion av svaret från /pc/phone/status. */
+function phoneNow(st) {
+  const kindTools = st.tools && st.tools[S.phKind === 'ios' ? 'ios' : 'adb'];
+  if (!st.script) return { id: 'noScript', pose: PHONE_POSE.notools };
+  if (!kindTools) return { id: 'notools', pose: PHONE_POSE.notools };
+  const devs = Array.isArray(st.devices) ? st.devices : [];
+  const mine = devs.filter(d => d.kind === S.phKind);
+  if (!mine.length) return { id: devs.length ? 'otherKind' : 'none', pose: PHONE_POSE.none };
+  const d = mine[0];
+  const id = { ready: 'ready', unauthorized: 'unauthorized', not_paired: 'notPaired', offline: 'offline', no_permission: 'noperm' }[d.state] || 'offline';
+  return { id, pose: PHONE_POSE[id] || PHONE_POSE.none, dev: d, several: devs.length > 1 };
+}
+function viewPhoneStatus() {
+  stopPhone();
+  S.phStatus = null; S.phFail = 0;
+  setView('phone-status', [
+    tabsBar('2  ' + ph('tabStatus')),
+    h('div', { class: 'flow wide' }, h('div', null, h('h3', { class: 'cur', id: 'ph-head' }, ph('statusHead')), h('div', { id: 'ph-body' }), h('div', { class: 'hint', id: 'ph-note' }, ph('pollNote'))),
+      h('div', { class: 'side', id: 'ph-side' }, mascot(PHONE_POSE.how))),
+    phoneBar()
+  ], null, viewPhoneHow);
+  S.phTimer = setInterval(phonePoll, 2000); phonePoll();
+}
+async function phonePoll() {
+  if (S.view !== 'phone-status' || S.phBusy) return;
+  try {
+    const st = await api('/pc/phone/status');
+    if (S.view !== 'phone-status') return;
+    S.phFail = 0; S.phStatus = st;
+    if (st.running) { S.phRunning = true; return viewPhoneRunning(); }
+    drawPhoneStatus();
+  } catch (e) { S.phFail++; drawPhoneStatus(); }
+}
+function drawPhoneStatus() {
+  if (S.view !== 'phone-status') return;
+  const st = S.phStatus;
+  const head = $('#ph-head'), body = $('#ph-body'), side = $('#ph-side');
+  if (!head) return;
+  if (!st) { body.replaceChildren(h('div', { class: 'notice warn' }, ph('serverLost'))); return; }
+  const now = phoneNow(st);
+  head.textContent = ph(now.id === 'noScript' ? 'notools' : now.id === 'otherKind' ? 'none' : now.id);
+  const parts = [];
+  if (S.phFail >= 3) parts.push(h('div', { class: 'notice warn' }, ph('serverLost')));
+  if (S.phMsg) parts.push(h('div', { class: 'msg amber' }, '▲ ' + S.phMsg));
+  if (now.id === 'noScript') parts.push(h('p', null, ph('noScript')));
+  else if (now.id === 'notools') {
+    const pk = (Array.isArray(st.missing_packages) ? st.missing_packages : []).map(String);
+    const mine = pk.filter(p => (S.phKind === 'ios') === /libimobiledevice/.test(p));
+    parts.push(h('p', null, ph('notools')), h('p', { class: 'dim' }, ph('install')), h('div', { class: 'cmd' }, 'sudo apt install ' + (mine.length ? mine : pk).join(' ')));
+  } else if (now.id === 'none') parts.push(h('p', null, ph('noneT')));
+  else if (now.id === 'otherKind') parts.push(h('p', null, ph('otherKind')));
+  else if (now.id === 'ready') {
+    parts.push(h('p', null, ph('readyT')), now.several ? h('div', { class: 'notice' }, ph('several')) : null,
+      h('div', { class: 'btnrow' }, btn('▶ ' + ph('check'), phoneCheck, 'big', true)));
+  } else if (now.id === 'notPaired') {
+    parts.push(h('p', null, ph('notPairedT')), h('div', { class: 'btnrow' }, btn(S.phPairing ? ph('pairing') : ph('pair'), () => phonePair(now.dev.index), 'big', true)));
+  } else parts.push(h('p', null, ph(now.id + 'T')));
+  parts.push(h('div', { class: 'btnrow' }, btn(ph('back'), viewPhoneHow, 'sec')));
+  body.replaceChildren(...parts.filter(x => x != null));
+  setMascot(side, now.pose);
+  S.primary = now.id === 'ready' ? phoneCheck : null;
+}
+async function phonePair(index) {
+  if (S.phBusy || !Number.isInteger(index)) return;
+  S.phBusy = true; S.phPairing = true; S.phMsg = ''; drawPhoneStatus();
+  try {
+    const r = await api('/pc/phone/pair', { method: 'POST', headers: { 'X-Dagag': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ index }) });
+    S.phMsg = r.paired ? '' : ph('pairFail');
+  } catch (e) { S.phMsg = e.status === 409 ? ph('errBusy') : ph('pairFail'); }
+  S.phBusy = false; S.phPairing = false;
+  phonePoll();
+}
+async function phoneCheck() {
+  if (S.phBusy) return;
+  S.phBusy = true; S.phMsg = '';
+  try {
+    await api('/pc/phone/check', { method: 'POST', headers: { 'X-Dagag': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ lang: S.lang, anonymize: S.phAnon }) });
+    S.phBusy = false; viewPhoneRunning();
+  } catch (e) {
+    S.phBusy = false; S.phMsg = e.status === 409 ? ph('errBusy') : ph('errStart'); drawPhoneStatus();
+  }
+}
+function viewPhoneRunning() {
+  stopPhone();
+  setView('phone-run', [
+    tabsBar('3  ' + ph('tabRun')),
+    h('div', { class: 'flow' }, h('div', null, h('h3', { class: 'cur' }, ph('runHead')), h('p', null, ph('runT')), h('div', { class: 'pbar' }, h('i')), h('p', { class: 'dim' }, ph('runKeep'))),
+      h('div', { class: 'side' }, mascot(PHONE_POSE.running))),
+    phoneBar()
+  ], null, null);
+  S.phTimer = setInterval(phoneRunPoll, 2000); phoneRunPoll();
+}
+async function phoneRunPoll() {
+  if (S.view !== 'phone-run') return;
+  try {
+    const st = await api('/pc/phone/status');
+    if (S.view !== 'phone-run' || st.running) return;
+    stopPhone();
+    if (Number.isInteger(st.run_id) && !st.error) return loadReport(st.run_id);
+    S.phMsg = ph('err' + String(st.error || 'failed').replace(/^./, c => c.toUpperCase())) || ph('errFailed');
+    viewPhoneStatus();
+  } catch (e) { /* ett glapp i pollningen: nästa tick försöker igen */ }
 }
 
 /* ================= Tangentbord ================= */
@@ -954,7 +1474,7 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (S.view === 'report') {
-    if (/^[1-6]$/.test(e.key)) { setTab(+e.key - 1); return; }
+    if (/^[1-7]$/.test(e.key) && +e.key <= S.fx.ntabs) { setTab(+e.key - 1); return; }
     if (e.key === 'ArrowRight' || e.key === 'e') { setTab(S.rtab + 1); return; }
     if (e.key === 'ArrowLeft' || e.key === 'q') { setTab(S.rtab - 1); return; }
     if (S.rtab === 1 && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
@@ -980,19 +1500,31 @@ async function demoApi(path, opts) {
   await new Promise(r => setTimeout(r, 150));
   if (path === '/pc/info') {
     const q = new URLSearchParams(location.search);
-    return { lang: q.get('lang') === 'en' ? 'en' : 'sv', os: q.get('os') || 'windows', browser: q.get('browser') || 'edge', box_ip: '169.254.100.27', client_ip: '169.254.200.4', link: { speed_mbps: 100, duplex: 'full' }, dubar_version: '1.5', version: '0.1.0' };
+    return { lang: q.get('lang') === 'en' ? 'en' : 'sv', os: q.get('os') || 'windows', browser: q.get('browser') || 'edge', box_ip: '169.254.100.27', client_ip: '169.254.200.4', link: { speed_mbps: 100, duplex: 'full' }, dubar_version: '1.5', fixar: true, version: '0.1.0' };
   }
   if (path === '/pc/start') {
     const b = JSON.parse(opts.body);
-    return b.os === 'windows' ? { token: 'demotoken', os: 'windows', download_url: '/pc/start/demotoken/dagag-start.cmd', expires_in: 1800 }
+    return b.os === 'windows' ? { token: 'demotoken', os: 'windows', fixar: !!b.fixar, download_url: '/pc/start/demotoken/dagag-start.cmd', expires_in: 1800 }
       : { token: 'demotoken', os: b.os, command: 'curl -fsS http://169.254.100.27:8080/pc/start/demotoken/dagag-start.sh | bash', expires_in: 1800 };
   }
   if (path.startsWith('/pc/status')) {
     const dt = Date.now() - S.demoT0;
-    return dt < 3000 ? { state: 'waiting', run_id: null } : dt < 7000 ? { state: 'running', run_id: null } : { state: 'done', run_id: 1 };
+    return dt < 3000 ? { state: 'waiting', run_id: null } : dt < 7000 ? { state: 'running', run_id: null } : { state: S.start && S.start.fixar ? 'fixing' : 'done', run_id: 1 };
   }
+  if (path === '/pc/datorer.json') {
+    return { computers: [{ name: 'DEMO-PC01', runs: [{ run_id: 1, overall: 'FAILED', created: new Date().toISOString(), fixar: { offered: true, state: 'done', fixed: ['Starta om utskriftskön'], counts: { fixed: 1 } } }] }] };
+  }
+  if (path.startsWith('/pc/fixar/status')) {
+    const dt = Date.now() - S.demoT0, d = S.demoFix = S.demoFix || { answer: 'pending', at: 0 };
+    const prop = { nonce: '0'.repeat(32), fix_id: 'FIX_RESTART_SPOOLER', title: 'Starta om utskriftskön', explain: 'Startar om tjänsten som hanterar utskrifter. Kön töms inte.', warn: '', risk: 'low', admin: true, command: 'Restart-Service -Name Spooler -Force', answer: d.answer, timed_out: false, result: null, error: '' };
+    if (dt < 9000) return { state: 'fixing', run_id: 1, proposals: [], final: null };
+    if (d.answer === 'yes' && Date.now() - d.at > 4000) { prop.result = 'fixed'; return { state: 'done', run_id: 1, proposals: [prop], final: { tool: 'F.I.X.A.R.', admin: true, library: { version: '2026.12.03-1', sha256: 'ab'.repeat(32) }, invalid_entries: [], items: [{ fix_id: prop.fix_id, result: 'fixed', matches: [] }] } }; }
+    if (d.answer === 'no') { prop.result = 'declined'; return { state: 'done', run_id: 1, proposals: [prop], final: { tool: 'F.I.X.A.R.', admin: true, library: { version: '2026.12.03-1' }, invalid_entries: [], items: [{ fix_id: prop.fix_id, result: 'declined', matches: [] }] } }; }
+    return { state: 'fixing', run_id: 1, proposals: [prop], final: null };
+  }
+  if (path === '/pc/fixar/decide') { const b = JSON.parse(opts.body); S.demoFix = S.demoFix || {}; S.demoFix.answer = b.answer; S.demoFix.at = Date.now(); return { nonce: b.nonce, answer: b.answer }; }
   if (/^\/pc\/runs\/\d+\.json$/.test(path)) {
-    return { run_id: 1, overall: { Error: 'FAILED', Warning: 'DEGRADED', OK: 'OK' }[S.demoOverall], created: new Date().toISOString(), results: demoResults(S.demoOverall),
+    return { fixar: S.start && S.start.fixar ? { offered: true, state: 'fixing', items: [], final: null } : null, run_id: 1, overall: { Error: 'FAILED', Warning: 'DEGRADED', OK: 'OK' }[S.demoOverall], created: new Date().toISOString(), results: demoResults(S.demoOverall),
       cable: { speed_mbps: 100, duplex: 'full', client_ip: '169.254.200.4', box_ip: '169.254.100.27' } };
   }
   throw new Error('demo: okänd route ' + path);
@@ -1011,6 +1543,7 @@ async function init() {
   S.os = ['windows', 'mac', 'linux'].includes(info.os) ? info.os : 'windows';
   S.browser = ['edge', 'chrome', 'firefox', 'safari', 'other'].includes(info.browser) ? info.browser : 'other';
   if (S.demo && q.get('screen')) return demoScreen(q.get('screen'));
+  if (location.pathname.replace(/\/+$/, '') === '/pc/datorer') return viewComputers();
   viewAsk();
 }
 /* ?demo=1&screen=… hoppar direkt till en skärm (för granskning) */

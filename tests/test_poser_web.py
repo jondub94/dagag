@@ -231,7 +231,7 @@ def test_manual_served_with_direct_cable(tmp_path):
     for url in ("/manual", "/manual/"):
         resp = client.get(url, headers=H)
         assert resp.status_code == 200
-        assert b"D.A.G.A.G." in resp.data and b"MICRO:BIT" in resp.data
+        assert b"D.A.G.A.G." in resp.data and b"micro:bit" in resp.data and b"TELEFON" in resp.data
         assert resp.headers["Cache-Control"] == "no-cache"  # som /pc och /poser: aldrig gammal sida efter uppdatering
 
 

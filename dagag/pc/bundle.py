@@ -20,6 +20,9 @@ FILES = {
     "mac": (("mac-linux/dubar.sh", True),),
     "linux": (("mac-linux/dubar.sh", True),),
 }
+# F.I.X.A.R. ligger i D.U.B.A.R.-mappen och följer med Windows-zipen. Båda filerna eller ingen: saknas en av dem
+# (äldre D.U.B.A.R. på lådan) fungerar D.U.B.A.R. som vanligt, bara utan fixerbjudandet.
+FIXAR_FILES = {"windows": ("fixar/FIXAR.ps1", "fixar/fixar-library.json")}
 LICENSE = "LICENSE"
 _FIXED_TIME = (2026, 1, 1, 0, 0, 0)  # samma zip varje gång, oberoende av lådans klocka
 
@@ -51,18 +54,40 @@ def dubar_version(directory: Path | None = None) -> str | None:
     return None
 
 
+def _fixar_data(os_name: str, base: Path) -> list[tuple[str, bytes]]:
+    names = FIXAR_FILES.get(os_name, ())
+    try:
+        return [(name, (base / name).read_bytes()) for name in names]
+    except OSError:
+        return []
+
+
+def fixar_available(os_name: str = "windows", directory: Path | None = None) -> bool:
+    """Finns F.I.X.A.R.-filerna för `os_name` (båda) i D.U.B.A.R.-mappen?"""
+    return bool(_fixar_data(os_name, directory or dubar_dir()))
+
+
 def build(os_name: str, directory: Path | None = None) -> bytes:
-    """Zipen för `os_name` (windows | mac | linux). Kastar BundleError om en fil saknas."""
+    """Zipen för `os_name` (windows | mac | linux). Kastar BundleError om en D.U.B.A.R.-fil saknas.
+
+    F.I.X.A.R.-filerna (bara Windows) läggs till om båda finns; annars utelämnas de utan fel."""
     if os_name not in FILES:
         raise BundleError(f"okänt OS: {os_name!r}")
     base = directory or dubar_dir()
+    entries: list[tuple[str, bytes, bool]] = []
+    for name, executable in FILES[os_name]:
+        try:
+            entries.append((name, (base / name).read_bytes(), executable))
+        except OSError as exc:
+            raise BundleError(f"D.U.B.A.R.-filen {name} saknas eller går inte att läsa") from exc
+    entries += [(name, data, False) for name, data in _fixar_data(os_name, base)]
+    try:
+        entries.append((LICENSE, (base / LICENSE).read_bytes(), False))
+    except OSError as exc:
+        raise BundleError(f"D.U.B.A.R.-filen {LICENSE} saknas eller går inte att läsa") from exc
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-        for name, executable in (*FILES[os_name], (LICENSE, False)):
-            try:
-                data = (base / name).read_bytes()
-            except OSError as exc:
-                raise BundleError(f"D.U.B.A.R.-filen {name} saknas eller går inte att läsa") from exc
+        for name, data, executable in entries:
             info = zipfile.ZipInfo(name, _FIXED_TIME)
             info.compress_type = zipfile.ZIP_DEFLATED
             mode = 0o755 if executable else 0o644

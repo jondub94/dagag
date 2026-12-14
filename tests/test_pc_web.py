@@ -43,7 +43,7 @@ def test_info(pc):
     assert resp.status_code == 200
     assert resp.get_json() == {"lang": "sv", "os": "windows", "browser": "edge", "box_ip": PC_BOX_IP,
                                "client_ip": PC_CLIENT_IP, "link": {"speed_mbps": 100, "duplex": "full"},
-                               "dubar_version": "1.6.1", "version": resp.get_json()["version"]}
+                               "dubar_version": "1.8.0", "fixar": True, "version": resp.get_json()["version"]}
 
 
 @pytest.mark.parametrize("ua,os_name,browser", [
@@ -200,7 +200,7 @@ def test_bundle_marks_running(pc, pc_app):
     resp = pc.get(f"/pc/bundle/{token}.zip")
     assert resp.status_code == 200 and resp.mimetype == "application/zip"
     zf = zipfile.ZipFile(io.BytesIO(resp.data))
-    assert sorted(zf.namelist()) == ["LICENSE", "windows/Dubar.ps1"]
+    assert sorted(zf.namelist()) == ["LICENSE", "fixar/FIXAR.ps1", "fixar/fixar-library.json", "windows/Dubar.ps1"]
     assert pc.get(f"/pc/status?token={token}").get_json() == {"state": "running", "run_id": None}
     assert pc.get(f"/pc/bundle/{token}.zip").status_code == 200  # flera gånger går bra
     assert pc_app.hooks == ["waiting", "running"]

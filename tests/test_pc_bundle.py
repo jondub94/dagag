@@ -16,12 +16,32 @@ def open_zip(os_name):
 
 def test_windows_zip_contents_and_bytes():
     zf = open_zip("windows")
-    assert sorted(zf.namelist()) == ["LICENSE", "windows/Dubar.ps1"]
+    assert sorted(zf.namelist()) == ["LICENSE", "fixar/FIXAR.ps1", "fixar/fixar-library.json", "windows/Dubar.ps1"]
     original = (FIX / "windows" / "Dubar.ps1").read_bytes()
     assert original.startswith(b"\xef\xbb\xbf")
     assert zf.read("windows/Dubar.ps1") == original  # byte för byte, BOM kvar
     assert zf.read("LICENSE") == (FIX / "LICENSE").read_bytes()
     assert zf.testzip() is None
+
+
+def test_windows_zip_has_fixar_files_byte_for_byte():
+    zf = open_zip("windows")
+    for name in ("fixar/FIXAR.ps1", "fixar/fixar-library.json"):
+        assert zf.read(name) == (FIX / name).read_bytes()
+    assert (FIX / "fixar" / "FIXAR.ps1").read_bytes().startswith(b"\xef\xbb\xbf")  # UTF-8 med BOM, kvar
+    assert bundle.fixar_available("windows", FIX)
+
+
+@pytest.mark.parametrize("missing", [["fixar/FIXAR.ps1"], ["fixar/fixar-library.json"],
+                                     ["fixar/FIXAR.ps1", "fixar/fixar-library.json"]])
+def test_missing_fixar_files_do_not_break_dubar_zip(tmp_path, missing):
+    import shutil
+    shutil.copytree(FIX, tmp_path / "d")
+    for name in missing:
+        (tmp_path / "d" / name).unlink()
+    zf = zipfile.ZipFile(io.BytesIO(bundle.build("windows", tmp_path / "d")))
+    assert sorted(zf.namelist()) == ["LICENSE", "windows/Dubar.ps1"]  # varken en halv F.I.X.A.R. eller något fel
+    assert not bundle.fixar_available("windows", tmp_path / "d")
 
 
 @pytest.mark.parametrize("os_name", ["mac", "linux"])
@@ -56,7 +76,7 @@ def test_default_dir_comes_from_paths(pc_dubar):
 
 
 def test_dubar_version(tmp_path):
-    assert bundle.dubar_version(FIX) == "1.6.1"
+    assert bundle.dubar_version(FIX) == "1.8.0"
     (tmp_path / "CHANGELOG.md").write_text("# Changelog\n\n## 1.7 - 2027-01-01\n", encoding="utf-8")
     assert bundle.dubar_version(tmp_path) == "1.7"
     (tmp_path / "DAGAG_DUBAR_TAG").write_text("v1.6\n", encoding="utf-8")

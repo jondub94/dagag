@@ -287,6 +287,73 @@ Prova med direktkabel (Dagag till datorn, ingen switch, ingen DHCP-server):
 Svarar sidan 404: kontrollera att `ip -4 addr show eth0` bara visar en 169.254-adress och att datorns adress också är 169.254.x.x.
 Loggar: `journalctl -u dagag-web -e`.
 
+## Telefonläget
+
+Med telefonläget kan D.A.G.A.G. kolla en telefon (Android, GrapheneOS eller iPhone) som sitter i Pins USB-port. Pin kör
+D.U.B.A.R.:s skrivskyddade telefonkoll (`/opt/dagag/dubar/phone/dubar-phone.sh`) själv, som användaren `dagag`, och visar rapporten
+i samma sida som datorläget. Inget ändras på telefonen. Sidan: `http://dagag.local:8080/pc` > "Kolla en telefon" (samma villkor som
+datorläget: bara direktkabel, klient 169.254.x.x). Utan verktygen fungerar resten som vanligt; sidan säger då vilka paket som saknas.
+
+**Pin:** paket, adb-nycklar och udev-regel.
+
+```bash
+sudo apt install adb libimobiledevice-utils usbmuxd
+sudo install -d -o dagag -g dagag -m 0700 /var/lib/dagag/adb          # adb-nycklarna (HOME för adb), så att "Tillåt alltid" överlever omstart
+sudo install -o root -g root -m 0644 /opt/dagag/app/deploy/51-dagag-android.rules /etc/udev/rules.d/51-dagag-android.rules
+sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=usb
+sudo install -o root -g root -m 0644 /opt/dagag/app/deploy/dagag-web.service /etc/systemd/system/dagag-web.service
+sudo systemctl daemon-reload && sudo systemctl restart dagag-web
+```
+
+- **adb** pratar med Android-telefoner direkt över USB. Udev-regeln `51-dagag-android.rules` ger gruppen `dagag` läs- och skrivrätt (`GROUP="dagag", MODE="0660"`)
+  för USB-enheter från Google (18d1), Samsung (04e8), OnePlus (2a70), Xiaomi (2717), Motorola (22b8), Sony (0fce), LG (1004), Huawei (12d1) och Nothing (2b0e).
+  Saknas din tillverkare: `lsusb` visar id:t (före kolonet), lägg till en rad i regelfilen. GrapheneOS-telefoner (Pixel) använder Googles id.
+  Visar sidan "D.A.G.A.G. får inte röra USB-porten" är det här regeln som inte slagit till (`adb devices -l` säger "no permissions").
+- **adb-nycklarna** hamnar i `/var/lib/dagag/adb/.android/` (adb får `HOME=/var/lib/dagag/adb` av Dagag). Katalogen ägs av `dagag`, läge 0700, ligger på data-partitionen
+  och rensas med `sudo rm -rf /var/lib/dagag/adb` (då frågar telefonen om Tillåt på nytt).
+- **usbmuxd** måste köra för iPhone. Paketet installerar en udev-regel som startar den när en iPhone sätts i (socket-aktivering, `/var/run/usbmuxd`); inget extra
+  att slå på. Kontroll: sätt i en iPhone och kör `systemctl status usbmuxd` (ska vara `active`), sedan `idevice_id -l` (visar ett udid).
+  iPhone behöver ingen rättighet på USB-noden för `dagag`: webbtjänsten pratar bara med usbmuxd över socketen.
+- **Webbtjänsten** (`deploy/dagag-web.service`) har tre tillägg, annars gömmer `PrivateDevices=yes` USB-noderna: `BindPaths=-/dev/bus/usb` (binder in USB-noderna i
+  den privata `/dev`) och `DeviceAllow=char-usb_device rw` (släpper till USB-enheter för läsning och skrivning). Allt annat i härdningen är orört. Grupprättigheten kommer
+  från udev-regeln (`GROUP="dagag"`), så ingen `SupplementaryGroups` behövs. adb startar en server på `127.0.0.1:5037` (AF_INET är redan tillåtet) och libusb använder
+  netlink (AF_NETLINK, redan tillåtet). **Inte provat på riktig Pin än:** om `adb devices -l` ändå inte ser telefonen under tjänsten men fungerar som `sudo -u dagag adb devices -l`
+  i ett vanligt skal, byt `PrivateDevices=yes` mot `PrivateDevices=no` plus `DevicePolicy=closed` och behåll `DeviceAllow=char-usb_device rw`
+  (och ändra raden i `tests/test_deploy_security.py`), och skriv det i `docs/PLATFORM.md`.
+
+**Utan internet på Pin (direktkabel).** Ladda ner paketen på en Windows-dator med internet och installera dem med
+`deploy/install-phone-tools.sh`. Skriptet kontrollerar varje .deb mot Pins signerade paketlista (`apt-cache show` SHA256),
+stoppar om en enda fil inte stämmer, lägger filerna i apt-cachen och kör `apt-get install --no-download`, och gör sedan
+samma steg som ovan (adb-katalogen, udev-regeln, tjänstefilen). Versionerna nedan gällde 2026-12-11 (Raspbian trixie armhf).
+Har Pin fått nyare paketlistor kan apt vilja ha andra versioner: kör då `sudo apt install --print-uris adb libimobiledevice-utils usbmuxd`
+på Pin för att se de aktuella adresserna.
+
+```powershell
+$d="$env:USERPROFILE\Desktop\dagag-projekt\pin-debs"; New-Item -ItemType Directory -Force $d | Out-Null; $b='http://raspbian.raspberrypi.com/raspbian/pool/main/'; @('a/android-platform-tools/android-liblog_34.0.5-12%2bb1_armhf.deb','a/android-platform-tools/android-libbase_34.0.5-12%2bb1_armhf.deb','a/android-platform-external-boringssl/android-libboringssl_13.0.0%2br24-2%2brpi1_armhf.deb','a/android-platform-tools/android-libcutils_34.0.5-12%2bb1_armhf.deb','a/android-platform-tools/android-libziparchive_34.0.5-12%2bb1_armhf.deb','p/protobuf/libprotobuf32t64_3.21.12-11%2bdeb13u1_armhf.deb','a/android-udev-rules/android-udev-rules_0%7e20250314%2bds-5_all.deb','a/android-platform-tools/adb_34.0.5-12%2bb1_armhf.deb','libp/libplist/libplist-2.0-4_2.6.0-2%2bb1_armhf.deb','libi/libimobiledevice-glue/libimobiledevice-glue-1.0-0_1.3.1-1_armhf.deb','libu/libusbmuxd/libusbmuxd-2.0-7_2.1.0-1_armhf.deb','libi/libimobiledevice/libimobiledevice-1.0-6_1.3.0%2bgit20250228-2_armhf.deb','libt/libtatsu/libtatsu0_1.0.3-1_armhf.deb','libi/libimobiledevice/libimobiledevice-utils_1.3.0%2bgit20250228-2_armhf.deb','u/usbmuxd/usbmuxd_1.1.1-6%2bdeb13u1_armhf.deb') | ForEach-Object { $f=[uri]::UnescapeDataString(($_ -split '/')[-1]); Invoke-WebRequest -UseBasicParsing ($b+$_) -OutFile (Join-Path $d $f) }; (Get-ChildItem $d -Filter *.deb).Count
+```
+
+Lägg `deploy/install-phone-tools.sh` i samma mapp och kör:
+
+```powershell
+scp -r "$env:USERPROFILE\Desktop\dagag-projekt\pin-debs" pi@169.254.100.27:~/pin-debs
+ssh -t pi@169.254.100.27 "bash ~/pin-debs/install-phone-tools.sh"
+```
+
+Kör hela kontrollen som ett skript på Pin, inte som en lång rad i PowerShell: PowerShell 5.1 ändrar citattecken i argument till `ssh`.
+
+**Prova:**
+
+1. Android: slå på USB-felsökning (Inställningar > Om telefonen > tryck på Byggnummer 7 gånger, sedan Utvecklaralternativ > USB-felsökning), sätt i telefonen, kontrollera som
+   `dagag`: `sudo -u dagag env HOME=/var/lib/dagag/adb adb devices -l` ska visa `unauthorized` (tryck Tillåt på telefonen) och sedan `device`.
+2. iPhone: lås upp, sätt i, `sudo -u dagag idevice_id -l` ska visa ett udid. Pin parar aldrig ihop av sig själv: det sker bara när du klickar PARA IHOP i sidan
+   (det sparar ett förtroendebevis på iPhonen och på Pin. Pin lagrar det via usbmuxd, normalt i `/var/lib/lockdown`; annars under `/var/lib/dagag/adb/.config/libimobiledevice`.
+   Inte verifierat på riktig Pin än: titta var `.plist`-filen hamnar efter första ihopparningen och skriv det i `docs/PLATFORM.md`. Ta bort ihopparningen på Pin genom att radera filen).
+3. Öppna `http://dagag.local:8080/pc` från en dator över direktkabeln, klicka "Kolla en telefon" och följ stegen. Resultatet ligger kvar i `dagag runs list` (typ `phone`)
+   och micro:biten visar `running` under kollen och sedan ok/degraded/failed.
+
+Serienummer, udid och telefonens namn sparas aldrig (inte i databasen, inte i rapporterna, inte i loggen). Rapporten följer samma läsregel som datorrapporter:
+bara klienten som startade kollen, under samma uppstart.
+
 ## Välkomstmeddelande vid inloggning
 
 När du loggar in med SSH visar Pin en kort välkomstskärm (`dagag welcome`): adress, länk, tjänsterna, senaste testet, adresserna

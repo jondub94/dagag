@@ -1,0 +1,15 @@
+# Ger användaren dagag åtkomst till Android-telefoner på USB, så att adb (telefonläget) kan prata med dem utan root.
+# Installeras som /etc/udev/rules.d/51-dagag-android.rules (se INSTALL.md, "Telefonläget").
+# Bara kända tillverkares leverantörs-id. Gruppen dagag får läsa och skriva USB-enheten (inte mer än så).
+# Saknas din tillverkare: lägg till en rad med dess ATTR{idVendor} (lsusb visar id:t före kolonet).
+SUBSYSTEM!="usb", GOTO="dagag_android_end"
+ATTR{idVendor}=="18d1", GROUP="dagag", MODE="0660"
+ATTR{idVendor}=="04e8", GROUP="dagag", MODE="0660"
+ATTR{idVendor}=="2a70", GROUP="dagag", MODE="0660"
+ATTR{idVendor}=="2717", GROUP="dagag", MODE="0660"
+ATTR{idVendor}=="22b8", GROUP="dagag", MODE="0660"
+ATTR{idVendor}=="0fce", GROUP="dagag", MODE="0660"
+ATTR{idVendor}=="1004", GROUP="dagag", MODE="0660"
+ATTR{idVendor}=="12d1", GROUP="dagag", MODE="0660"
+ATTR{idVendor}=="2b0e", GROUP="dagag", MODE="0660"
+LABEL="dagag_android_end"

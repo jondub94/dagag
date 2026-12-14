@@ -21,6 +21,11 @@ RuntimeDirectoryPreserve=yes
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes
+# Telefonläget (INSTALL.md "Telefonläget"): adb behöver USB-noderna. PrivateDevices gömmer dem, så /dev/bus/usb binds in
+# (strecket = ignorera om den saknas) och USB-enheter (tecken-enheter "usb_device") släpps till för läsning och skrivning.
+# Vilka som faktiskt får öppnas styr udev-regeln 51-dagag-android.rules (gruppen dagag). iPhone går via usbmuxd (socket).
+BindPaths=-/dev/bus/usb
+DeviceAllow=char-usb_device rw
 ProtectKernelModules=yes
 ProtectKernelTunables=yes
 ProtectKernelLogs=yes
