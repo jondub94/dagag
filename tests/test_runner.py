@@ -46,11 +46,11 @@ def test_working_socket_is_ok(world, clock):
     assert s["failures"] == [] and s["warnings"] == []
     assert s["skipped"] == ["switch_port"]  # ingen LLDP på en ostyrd switch påverkar inte overall
     assert statuses(r)["switch_port"] == "SKIP" and by_name(r)["switch_port"]["skip_reason"] == "no_data"
-    assert r["network"] == {"ip": "172.29.41.18", "gateway": "172.29.41.16", "dhcp_server": "172.29.41.16",
-                            "dns": ["172.29.41.16"]}
-    assert r["host"]["mac"] == "00:00:5e:00:53:01" and r["host"]["ip"] == "172.29.41.18"
+    assert r["network"] == {"ip": "172.16.16.18", "gateway": "172.16.16.16", "dhcp_server": "172.16.16.16",
+                            "dns": ["172.16.16.16"]}
+    assert r["host"]["mac"] == "00:00:5e:00:53:01" and r["host"]["ip"] == "172.16.16.18"
     assert by_name(r)["link"]["detail"] == "eth0 uppe, 100 Mbps full duplex"
-    assert by_name(r)["dhcp"]["detail"] == "172.29.41.18/24 från 172.29.41.16"
+    assert by_name(r)["dhcp"]["detail"] == "172.16.16.18/24 från 172.16.16.16"
 
 
 # --- scenario 2: urdragen kabel ------------------------------------------------------
@@ -154,7 +154,7 @@ def test_skip_dependency_switch_port_when_link_fails(world, clock):
 
 
 def test_gateway_without_icmp_but_tcp_out_is_warn_no_icmp(world, clock):
-    world.pings["172.29.41.16"] = lambda: ping_result("real/lease/ping_noreply.out")
+    world.pings["172.16.16.16"] = lambda: ping_result("real/lease/ping_noreply.out")
     r = go(clock)
     t = by_name(r)["gateway_ping"]
     assert t["status"] == "WARN" and t["reason"] == "no_icmp"
@@ -163,7 +163,7 @@ def test_gateway_without_icmp_but_tcp_out_is_warn_no_icmp(world, clock):
 
 
 def test_gateway_without_icmp_and_no_tcp_is_fail_unreachable(world, clock):
-    world.pings["172.29.41.16"] = lambda: ping_result("real/lease/ping_noreply.out")
+    world.pings["172.16.16.16"] = lambda: ping_result("real/lease/ping_noreply.out")
     world.tcp = lambda: failed(1, error="timeout", argv=("tcp_connect",))
     r = go(clock)
     t = by_name(r)["gateway_ping"]
@@ -173,14 +173,14 @@ def test_gateway_without_icmp_and_no_tcp_is_fail_unreachable(world, clock):
 
 
 def test_gateway_ping_unreachable_stderr_counts_as_no_reply(world, clock):
-    world.pings["172.29.41.16"] = lambda: failed(2, stderr=fx("synthetic_ping_unreachable.stderr"),
+    world.pings["172.16.16.16"] = lambda: failed(2, stderr=fx("synthetic_ping_unreachable.stderr"),
                                                   error="unreachable: network is unreachable", argv=("ping",))
     world.tcp = lambda: failed(1, error="timeout", argv=("tcp_connect",))
     assert by_name(go(clock))["gateway_ping"]["reason"] == "unreachable"
 
 
 def test_gateway_ping_partial_loss_is_warn_and_heavy_loss_is_fail(world, clock):
-    world.pings["172.29.41.16"] = lambda: ping_result("synthetic_ping_partial_loss.txt")
+    world.pings["172.16.16.16"] = lambda: ping_result("synthetic_ping_partial_loss.txt")
     t = by_name(go(clock))["gateway_ping"]
     assert t["status"] == "FAIL" and t["reason"] == "loss"  # 30 % >= loss_fail_pct 20
     t = by_name(go(clock, loss_fail_pct="50"))["gateway_ping"]
@@ -188,7 +188,7 @@ def test_gateway_ping_partial_loss_is_warn_and_heavy_loss_is_fail(world, clock):
 
 
 def test_gateway_ping_high_latency_is_warn(world, clock):
-    world.pings["172.29.41.16"] = lambda: ping_result("synthetic_ping_slow.txt")
+    world.pings["172.16.16.16"] = lambda: ping_result("synthetic_ping_slow.txt")
     t = by_name(go(clock))["gateway_ping"]
     assert t["status"] == "WARN" and t["reason"] == "latency"
     assert by_name(go(clock, latency_warn_ms="50"))["gateway_ping"]["status"] == "PASS"

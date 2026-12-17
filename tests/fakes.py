@@ -56,7 +56,7 @@ class World:
         self.clock = clock or FakeClock()
         self.calls: list[tuple] = []
         env.make_iface("eth0", carrier=1, speed=100, duplex="full", address="00:00:5e:00:53:01", operstate="up")
-        env.resolv.write_text("nameserver 172.29.41.16\n")
+        env.resolv.write_text("nameserver 172.16.16.16\n")
 
         self.ip_addr = lambda: ok(fx("real/lease/ip_addr.out"))
         self.ip_route = lambda: ok(fx("real/lease/ip_route.out"))

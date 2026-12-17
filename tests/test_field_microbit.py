@@ -124,11 +124,11 @@ def test_find_device_prefers_by_id_then_ttyacm(dagag_env):
 
 def test_connect_sends_ping_state_and_ip(link, port):
     link.set_state("running")
-    link.set_ip("172.29.41.18")
+    link.set_ip("172.16.16.18")
     assert port.lines() == []  # inte ansluten än: inget skickas
     link.poll()
     assert link.connected
-    assert port.lines() == ["PING", "S:running", "IP:172.29.41.18"]
+    assert port.lines() == ["PING", "S:running", "IP:172.16.16.18"]
 
 
 def test_state_change_is_sent_at_once_but_only_when_changed(link, port):

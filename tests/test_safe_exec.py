@@ -55,8 +55,8 @@ def test_ip_route_argv(fake_run):
 
 
 def test_ping_argv(fake_run):
-    assert safe_exec.ping("172.29.41.16", count=4, interval_s=0.2, wait_s=2).ok
-    assert fake_run.calls[0][0] == ["/usr/bin/ping", "-n", "-c", "4", "-i", "0.2", "-W", "2", "172.29.41.16"]
+    assert safe_exec.ping("172.16.16.16", count=4, interval_s=0.2, wait_s=2).ok
+    assert fake_run.calls[0][0] == ["/usr/bin/ping", "-n", "-c", "4", "-i", "0.2", "-W", "2", "172.16.16.16"]
     assert_never_shell(fake_run)
 
 
@@ -148,26 +148,26 @@ def test_unknown_or_bad_interface_rejected(fake_run, eth0, iface):
 
 @pytest.mark.parametrize("count", [0, 51, -1, 4.5, "4", True, None])
 def test_ping_count_out_of_range(fake_run, count):
-    res = safe_exec.ping("172.29.41.16", count=count)
+    res = safe_exec.ping("172.16.16.16", count=count)
     assert not res.ok and res.error.startswith("validation:")
     assert fake_run.calls == []
 
 
 @pytest.mark.parametrize("count", [1, 50])
 def test_ping_count_edges_ok(fake_run, count):
-    assert safe_exec.ping("172.29.41.16", count=count).ok
+    assert safe_exec.ping("172.16.16.16", count=count).ok
 
 
 @pytest.mark.parametrize("interval", [0.1, 0.19, 5.1, 10, -1, "1", True, None])
 def test_ping_interval_out_of_range(fake_run, interval):
-    res = safe_exec.ping("172.29.41.16", interval_s=interval)
+    res = safe_exec.ping("172.16.16.16", interval_s=interval)
     assert not res.ok and res.error.startswith("validation:")
     assert fake_run.calls == []
 
 
 @pytest.mark.parametrize("interval", [0.2, 5, 5.0])
 def test_ping_interval_edges_ok(fake_run, interval):
-    assert safe_exec.ping("172.29.41.16", interval_s=interval).ok
+    assert safe_exec.ping("172.16.16.16", interval_s=interval).ok
 
 
 def test_valid_ipv4_is_normalised():
@@ -186,7 +186,7 @@ def test_validation_error_is_recorded_without_exception(fake_run):
 
 def test_timeout_gives_error_not_exception(fake_run):
     fake_run.exc = subprocess.TimeoutExpired(cmd="ping", timeout=5)
-    res = safe_exec.ping("172.29.41.16")
+    res = safe_exec.ping("172.16.16.16")
     assert res.ok is False
     assert res.error == "timeout"
 
@@ -208,7 +208,7 @@ def test_oserror_on_exec_is_unavailable(fake_run):
 def test_operation_not_permitted_is_unavailable(fake_run, load_fixture):
     fake_run.returncode = 2
     fake_run.stderr = load_fixture("synthetic_ping_eperm.stderr")
-    res = safe_exec.ping("172.29.41.16")
+    res = safe_exec.ping("172.16.16.16")
     assert res.ok is False
     assert res.error.startswith("unavailable:")
     assert res.returncode == 2
@@ -217,14 +217,14 @@ def test_operation_not_permitted_is_unavailable(fake_run, load_fixture):
 def test_permission_text_with_returncode_zero_is_not_error(fake_run):
     fake_run.returncode = 0
     fake_run.stderr = "Operation not permitted"
-    res = safe_exec.ping("172.29.41.16")
+    res = safe_exec.ping("172.16.16.16")
     assert res.ok is True and res.error is None
 
 
 def test_nonzero_without_permission_marker_has_no_error_string(fake_run):
     fake_run.returncode = 1
     fake_run.stdout = "4 packets transmitted, 0 received, 100% packet loss"
-    res = safe_exec.ping("172.29.41.16")
+    res = safe_exec.ping("172.16.16.16")
     assert res.ok is False
     assert res.error is None
     assert res.returncode == 1
@@ -250,7 +250,7 @@ def test_success_result_fields(fake_run):
 def test_collect_gathers_calls(fake_run, eth0):
     with safe_exec.collect() as calls:
         safe_exec.ip_route()
-        safe_exec.ping("172.29.41.16")
+        safe_exec.ping("172.16.16.16")
         safe_exec.dig("example.com")
     assert [c["argv"][0] for c in calls] == ["/usr/bin/ip", "/usr/bin/ping", "/usr/bin/dig"]
     assert all(set(c) == {"argv", "ok", "error", "duration_ms"} for c in calls)
@@ -289,7 +289,7 @@ def test_which_cache_and_reset(monkeypatch):
 def test_ping_network_unreachable_sets_error(fake_run, eth0):
     fake_run.returncode = 2
     fake_run.stderr = "ping: connect: Network is unreachable\n"
-    res = safe_exec.ping("172.29.41.16")
+    res = safe_exec.ping("172.16.16.16")
     assert res.ok is False
     assert res.error == "unreachable: network is unreachable"
 
@@ -297,7 +297,7 @@ def test_ping_network_unreachable_sets_error(fake_run, eth0):
 def test_ping_other_failure_has_no_unreachable_error(fake_run):
     fake_run.returncode = 1
     fake_run.stderr = "no answer"
-    assert safe_exec.ping("172.29.41.16").error is None
+    assert safe_exec.ping("172.16.16.16").error is None
 
 
 def test_non_ping_tool_unreachable_text_is_not_flagged(fake_run, eth0):

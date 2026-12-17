@@ -30,6 +30,9 @@ PATTERNS: dict[str, tuple[tuple[int, int], ...]] = {
     "failed": ((1, 100), (0, 100)),                  # 100 ms på / 100 ms av
     "exporting": ((1, 900), (0, 100)),               # 900 ms på / 100 ms av
     "pc_waiting": ((1, 100), (0, 100), (1, 100), (0, 700)),  # två korta blink, sedan 700 ms av
+    "game": ((1, 50), (0, 450)),                     # någon spelar Mycel på Pin: snabb puls
+    "gym": ((1, 300), (0, 300)),                     # ett G.Y.M.-pass pågår: takt som ett jämnt tempo
+    "music": ((1, 150), (0, 150), (1, 150), (0, 550)),  # M.E.E.P. spelar på micro:biten: en liten rytm
 }
 # Lägen som visas en stund och sedan går tillbaka till föregående läge: (mönster, sekunder).
 TRANSIENT: dict[str, tuple[str, float]] = {

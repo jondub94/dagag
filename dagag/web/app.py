@@ -21,7 +21,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
-from flask import Flask, Response, abort, g, jsonify, make_response, request, send_from_directory
+from flask import Flask, Response, abort, g, jsonify, make_response, redirect, request, send_from_directory
 from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
 
 from dagag import __version__, config, paths
@@ -29,14 +29,57 @@ from dagag.core import atomic, db
 from dagag.mascot import overrides
 from dagag.mascot.poses import POSE_NAMES
 from dagag.pc import bundle, fixar, hooks, launcher, store, tokens, validate
-from dagag.pc.conditions import BoxState, Conditions
+from dagag.pc.conditions import NOT_OK, BoxState, Conditions, is_loopback_client
 from dagag.phone.service import BadIndex, Busy, PhoneService, Unavailable
 from dagag.reports import retention
+from dagag.web import auth as web_auth
+from dagag.web import hub
 
 STATIC_DIR = Path(__file__).resolve().parent / "static" / "pc"
 POSER_DIR = Path(__file__).resolve().parent / "static" / "poser"
 MANUAL_DIR = Path(__file__).resolve().parent / "static" / "manual"
 SPEL_DIR = Path(__file__).resolve().parent / "static" / "spel"
+GYM_DIR = Path(__file__).resolve().parent / "static" / "gym"
+LOGIN_DIR = Path(__file__).resolve().parent / "static" / "login"
+MEEP_DIR = Path(__file__).resolve().parent / "static" / "meep"
+UPLINK_DIR = Path(__file__).resolve().parent / "static" / "uplink"
+
+# Sidor som också svarar genom en SSH-tunnel (klienten är 127.0.0.1 på Pin), även när Pin sitter i ett
+# vanligt nät. Datorläget (/pc) gör det aldrig: datorn som undersöks måste sitta på direktkabel.
+# Undantaget är /pc/static/, där typsnittet och maskotbilderna som de andra sidorna använder ligger.
+TUNNEL_PREFIXES = ("/manual", "/gym", "/spel", "/spelen", "/meep", "/uplink", "/poser")
+TUNNEL_PC_STATIC = "/pc/static/"
+TUNNEL_BOX = BoxState(False, reason="ssh-tunnel")
+
+
+# Nätverksläget (Pin i ett vanligt nät): de här sidorna är öppna för alla, poseditorn och datorläget kräver
+# inloggning (dagag/web/auth.py). /login och /logout måste alltid gå att nå.
+LAN_PUBLIC_PREFIXES = ("/manual", "/gym", "/spel", "/spelen", "/meep", "/uplink")
+LAN_LOGIN_PREFIXES = ("/poser", "/pc")
+LOGIN_PATHS = ("/login", "/logout")
+PUBLIC_BOX = BoxState(False, reason="öppen sida")
+
+
+def _under(path: str, prefixes: tuple[str, ...]) -> bool:
+    return any(path == p or path.startswith(p + "/") for p in prefixes)
+
+
+def lan_public_path(path: str, method: str) -> bool:
+    """Får sökvägen svara vem som helst i nätverket, utan inloggning?"""
+    if path == "/" and method in ("GET", "HEAD"):  # startsidan
+        return True
+    if _under(path, LAN_PUBLIC_PREFIXES):
+        return True
+    return method in ("GET", "HEAD") and path.startswith(TUNNEL_PC_STATIC)
+
+
+def tunnel_path_allowed(path: str, method: str) -> bool:
+    """Får den här sökvägen svara en klient som kommer genom SSH-tunneln?"""
+    if path == "/" and method in ("GET", "HEAD"):  # startsidan
+        return True
+    if any(path == p or path.startswith(p + "/") for p in TUNNEL_PREFIXES):
+        return True
+    return method in ("GET", "HEAD") and path.startswith(TUNNEL_PC_STATIC)
 SPEL_MAX_BYTES = 1024
 _SPEL_SEED_RE = re.compile(r"[A-Za-z0-9-]{1,24}")
 START_MAX_BYTES = 4096
@@ -85,7 +128,11 @@ def create_app(*, conditions: Callable[[str], BoxState] | None = None,
                poser_dir: Path | None = None,
                spel_dir: Path | None = None,
                on_state: Callable[[str], None] | None = None,
-               on_result: Callable[[str], None] | None = None) -> Flask:
+               on_result: Callable[[str], None] | None = None,
+               tunnel: Callable[[str], bool] | None = None,
+               lan: Callable[[str], BoxState] | None = None,
+               auth: web_auth.Auth | None = None,
+               lan_public: bool | None = None) -> Flask:
     """Bygger appen. Allt som tester vill styra går att skicka in; utan argument används riktiga värden.
 
     conditions: funktion (klientadress) -> BoxState. Standard: `Conditions().check` (12b.2).
@@ -94,9 +141,38 @@ def create_app(*, conditions: Callable[[str], BoxState] | None = None,
     poser_dir:  katalogen med poseditorn (standard dagag/web/static/poser).
     spel_dir:   katalogen med spelet Mycel (standard dagag/web/static/spel).
     port:       porten som skrivs in i startfilerna (standard DAGAG_BIND_PORT, annars 8080).
+    tunnel:     funktion (klientadress) -> bool för SSH-tunneln. Standard: `is_loopback_client` när
+                `conditions` inte skickas in, annars av (så att tester med egna villkor styr allt själva).
+    lan:        funktion (klientadress) -> BoxState för nätverksläget. Standard: `Conditions().check_lan`
+                när `conditions` inte skickas in, annars av.
+    auth:       inloggningen för nätverksläget. Standard: lösenordet ur dagag.env när `conditions` inte
+                skickas in, annars ingen (ingen kan logga in).
+    lan_public: manualen, Mycel och G.Y.M. öppna för alla i nätverket. Standard: på när `conditions` inte
+                skickas in, annars av.
     """
     app = Flask(__name__, static_folder=None)
-    check_conditions = conditions or Conditions().check
+    default_conditions = Conditions() if conditions is None else None
+    check_conditions = conditions or default_conditions.check
+    if lan is not None:
+        check_lan = lan
+    elif default_conditions is not None:
+        check_lan = default_conditions.check_lan
+    else:
+        check_lan = lambda _addr: NOT_OK  # noqa: E731
+    if auth is not None:
+        login_state = auth
+    elif default_conditions is not None:
+        login_state = web_auth.Auth()
+    else:
+        login_state = web_auth.Auth(lambda: None)
+    app.extensions["dagag_auth"] = login_state
+    public_open = lan_public if lan_public is not None else default_conditions is not None
+    if tunnel is not None:
+        tunnel_client = tunnel
+    elif conditions is None:
+        tunnel_client = is_loopback_client
+    else:
+        tunnel_client = lambda _addr: False  # noqa: E731
     connect = db_connect or db.connect
     notify = on_state or (lambda state: hooks.on_state(state))  # slås upp vid anrop så att tester kan byta hooks
     # resultatet (OK/DEGRADED/FAILED) efter en uppladdning; tester som byter on_state får inget LED-skrivande av misstag
@@ -106,6 +182,7 @@ def create_app(*, conditions: Callable[[str], BoxState] | None = None,
     poser_root = poser_dir or POSER_DIR
     manual_root = MANUAL_DIR
     spel_root = spel_dir or SPEL_DIR
+    gym_root = GYM_DIR
     spel_lock = threading.Lock()
     wall_fn = wall or (lambda: datetime.now().astimezone())
 
@@ -124,20 +201,46 @@ def create_app(*, conditions: Callable[[str], BoxState] | None = None,
 
     @app.before_request
     def _conditions():
-        box = check_conditions(request.remote_addr or "")
-        if not box.ok:
-            # Orsaken loggas (journalctl -u dagag-web) men visas aldrig för klienten.
-            logging.getLogger("dagag.web").warning("404 %s från %s: %s", request.path,
-                                                   request.remote_addr, box.reason)
-            abort(404)
-        g.box = box
+        remote = request.remote_addr or ""
+        path, method = request.path, request.method
+        if tunnel_client(remote):
+            if tunnel_path_allowed(path, method):
+                g.box, g.via = TUNNEL_BOX, "tunnel"  # bara /pc-routes läser g.box, och dom släpps aldrig in här
+                return None
+            reason = "via SSH-tunneln svarar bara manualen, Mycel, G.Y.M. och poseditorn"
+        else:
+            box = check_conditions(remote)
+            if box.ok:  # direktkabel: allt öppet, ingen inloggning
+                g.box, g.via = box, "cable"
+                return None
+            reason = box.reason
+            if _under(path, LOGIN_PATHS):
+                g.box, g.via = PUBLIC_BOX, "login"
+                return None
+            if public_open and lan_public_path(path, method):
+                g.box, g.via = PUBLIC_BOX, "public"
+                return None
+            if _under(path, LAN_LOGIN_PREFIXES):
+                lan_box = check_lan(remote)
+                if not lan_box.ok:
+                    reason = f"{reason}; nätverksläget: {lan_box.reason}"
+                elif login_state.allowed(request.cookies.get(web_auth.COOKIE), remote):
+                    g.box, g.via = lan_box, "lan"
+                    return None
+                elif method == "GET" and path in ("/pc", "/pc/", "/poser", "/poser/") and login_state.configured():
+                    return redirect(f"/login?next={path}", code=302)
+                else:
+                    reason = f"{reason}; inte inloggad"
+        # Orsaken loggas (journalctl -u dagag-web) men visas aldrig för klienten.
+        logging.getLogger("dagag.web").warning("404 %s från %s: %s", path, request.remote_addr, reason)
+        abort(404)
 
     @app.after_request
     def _headers(resp: Response):
         resp.headers.setdefault("X-Content-Type-Options", "nosniff")
         resp.headers.setdefault("Referrer-Policy", "no-referrer")
         resp.headers.setdefault("X-Frame-Options", "DENY")
-        if request.path.startswith(("/pc/", "/poser/", "/manual/", "/spel/")) or request.path in ("/pc", "/poser", "/manual", "/spel"):
+        if request.path.startswith(("/pc/", "/poser/", "/manual/", "/spel/", "/gym/", "/meep/", "/uplink/")) or request.path in ("/pc", "/poser", "/manual", "/spel", "/gym", "/meep", "/uplink", "/login", "/logout"):
             resp.headers.setdefault("Cache-Control", "no-store")
         return resp
 
@@ -183,10 +286,53 @@ def create_app(*, conditions: Callable[[str], BoxState] | None = None,
             resp.headers["Cache-Control"] = "public, max-age=3600"
         return resp
 
+    def page(root: Path | None = None, corner: str = "bl"):
+        """index.html med hemlänken till startsidan (dagag/web/hub.py) inlagd före </body>."""
+        target = (root or static_root) / "index.html"
+        try:
+            data = target.read_bytes()
+        except OSError:
+            abort(404)
+        resp = make_response(hub.with_home_link(data, corner))
+        resp.headers["Content-Type"] = "text/html; charset=utf-8"
+        resp.headers["Cache-Control"] = "no-cache"
+        return resp
+
+    # --- startsidan ---------------------------------------------------------------
+
+    def hub_context() -> tuple[str, str | None]:
+        """(via, Pins IP) för start- och spelsidan."""
+        via = g.get("via", "")
+        box_ip = g.box.box_ip if via in ("cable", "lan") else None
+        if via == "public":  # nätverket: inloggad eller inte avgör vad som går att öppna
+            remote = request.remote_addr or ""
+            if login_state.allowed(request.cookies.get(web_auth.COOKIE), remote):
+                via = "lan"
+            lan_box = check_lan(remote)
+            box_ip = lan_box.box_ip if lan_box.ok else None
+        return via, box_ip
+
+    def hub_response(html_text: str):
+        resp = make_response(html_text)
+        resp.headers["Content-Type"] = "text/html; charset=utf-8"
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
+    @app.get("/")
+    def start_page():
+        via, box_ip = hub_context()
+        return hub_response(hub.render(via, box_ip=box_ip, login_configured=login_state.configured()))
+
+    @app.get("/spelen")
+    @app.get("/spelen/")
+    def games_page():
+        via, box_ip = hub_context()
+        return hub_response(hub.render_games(via, box_ip=box_ip, login_configured=login_state.configured()))
+
     @app.get("/pc")
     @app.get("/pc/")
     def pc_index():
-        return static_file("index.html")
+        return page(corner="tl")
 
     @app.get("/pc/static/<path:filename>")
     def pc_static(filename: str):
@@ -205,12 +351,127 @@ def create_app(*, conditions: Callable[[str], BoxState] | None = None,
 
     # --- poseditorn ---------------------------------------------------------------
 
+    # --- inloggning (nätverksläget) -----------------------------------------------
+
+    @app.get("/login")
+    @app.get("/login/")
+    def login_page():
+        return static_file("index.html", LOGIN_DIR)
+
+    @app.post("/login")
+    def login_post():
+        if request.headers.get("X-Dagag") != "1":
+            return _json_error("saknar headern X-Dagag: 1", 403)
+        remote = request.remote_addr or ""
+        if not check_lan(remote).ok:
+            return jsonify({"ok": False, "reason": "lan"}), 403
+        body = read_json(4096)
+        if not isinstance(body, dict):
+            return _json_error("fel format", 400)
+        result, token = login_state.login(body.get("user"), body.get("password"), remote)
+        log = logging.getLogger("dagag.web")
+        if result != "ok" or token is None:
+            log.warning("inloggning %s från %s", result, remote)
+            status = {"rate": 429, "off": 503}.get(result, 401)
+            return jsonify({"ok": False, "reason": result}), status
+        log.info("inloggning ok från %s", remote)
+        resp = jsonify({"ok": True})
+        resp.set_cookie(web_auth.COOKIE, token, max_age=int(web_auth.SESSION_S), httponly=True,
+                        samesite="Strict", path="/")
+        return resp
+
+    @app.get("/logout")
+    @app.get("/logout/")
+    def logout():
+        # GET räcker: SameSite=Strict gör att en annan webbplats inte kan logga ut någon
+        login_state.logout(request.cookies.get(web_auth.COOKIE))
+        resp = redirect("/login", code=302)
+        resp.delete_cookie(web_auth.COOKIE, path="/", samesite="Strict", httponly=True)
+        return resp
+
     # --- manualen (samma villkor som allt annat: bara direktkabel) -------------------
 
     @app.get("/manual")
     @app.get("/manual/")
     def manual_index():
-        return static_file("index.html", manual_root)
+        return page(manual_root, corner="tl")  # nere har manualen sin statusrad
+
+    # --- G.Y.M. (Grow Your Muscles), intervalltimern (samma villkor: bara direktkabel) ---
+    # Sidan hänvisar till sina bilder relativt (evil.png, thumbsup.gif), så /gym skickas vidare till /gym/.
+
+    @app.get("/gym")
+    def gym_redirect():
+        return redirect("/gym/", code=302)
+
+    @app.get("/gym/")
+    def gym_index():
+        return page(gym_root)
+
+    def activity_pulse(mode: str):
+        # Pulsen från spelet eller G.Y.M.: lampan och micro:biten visar läget en stund (hooks.on_activity).
+        if request.headers.get("X-Dagag") != "1":
+            return _json_error("saknar headern X-Dagag: 1", 403)
+        try:
+            shown = hooks.on_activity(mode)
+        except Exception:  # lampan får aldrig stoppa webben
+            logging.getLogger("dagag.web").exception("kan inte visa %s på lampan", mode)
+            shown = False
+        return jsonify({"shown": bool(shown)})
+
+    @app.post("/gym/active")
+    def gym_active():
+        return activity_pulse("gym")
+
+    @app.post("/spel/active")
+    def spel_active():
+        return activity_pulse("game")
+
+    @app.get("/gym/<path:filename>")
+    def gym_static(filename: str):
+        return static_file(filename, gym_root)
+
+    # --- M.E.E.P. (piano för micro:bit) och U.P.L.I.N.K. (spel), som G.Y.M.: fristående sidor ------
+
+    @app.get("/meep")
+    def meep_redirect():
+        return redirect("/meep/", code=302)
+
+    @app.get("/meep/")
+    def meep_index():
+        return page(MEEP_DIR)
+
+    @app.post("/meep/active")
+    def meep_active():
+        # M.E.E.P. är öppet: micro:biten går till musikläget en stund (förnyas var 5:e s av sidan)
+        return activity_pulse("music")
+
+    @app.post("/meep/note")
+    def meep_note():
+        """En ton till Pins micro:bit: {"hz": 0-20000}, 0 = tyst. Fältläget spelar den bara i musikläget."""
+        if request.headers.get("X-Dagag") != "1":
+            return _json_error("saknar headern X-Dagag: 1", 403)
+        body = read_json(256)
+        hz = body.get("hz") if isinstance(body, dict) else None
+        if isinstance(hz, bool) or not isinstance(hz, int) or not 0 <= hz <= 20000:
+            return _json_error("hz ska vara ett heltal 0-20000", 400)
+        from dagag.field import notes  # liten modul utan tunga beroenden
+        return jsonify({"sent": notes.send(hz)})
+
+    @app.get("/meep/<path:filename>")
+    def meep_static(filename: str):
+        return static_file(filename, MEEP_DIR)
+
+    @app.get("/uplink")
+    def uplink_redirect():
+        return redirect("/uplink/", code=302)
+
+    @app.get("/uplink/")
+    def uplink_index():
+        return page(UPLINK_DIR)
+
+    @app.get("/uplink/<path:filename>")
+    def uplink_static(filename: str):
+        return static_file(filename, UPLINK_DIR)
 
     # --- spelet Mycel (samma villkor: bara direktkabel) ------------------------------
 
@@ -230,7 +491,7 @@ def create_app(*, conditions: Callable[[str], BoxState] | None = None,
     @app.get("/spel")
     @app.get("/spel/")
     def spel_index():
-        return static_file("index.html", spel_root)
+        return page(spel_root)
 
     @app.get("/spel/static/<path:filename>")
     def spel_static(filename: str):
@@ -268,7 +529,7 @@ def create_app(*, conditions: Callable[[str], BoxState] | None = None,
     @app.get("/poser")
     @app.get("/poser/")
     def poser_index():
-        return static_file("index.html", poser_root)
+        return page(poser_root, corner="tr")
 
     @app.get("/poser/static/<path:filename>")
     def poser_static(filename: str):
@@ -360,9 +621,9 @@ def create_app(*, conditions: Callable[[str], BoxState] | None = None,
             abort(404)
         try:
             if wanted_os == "windows":
-                text = launcher.windows_cmd(tok.value, g.box.box_ip, box_port, tok.params)
+                text = launcher.windows_cmd(tok.value, g.box.box_ip, box_port, tok.params, direct=g.via == "cable")
             else:
-                text = launcher.unix_sh(tok.value, g.box.box_ip, box_port, tok.params)
+                text = launcher.unix_sh(tok.value, g.box.box_ip, box_port, tok.params, direct=g.via == "cable")
         except ValueError:  # något som inte är giltigt får aldrig skrivas in i en fil
             abort(404)
         return text
@@ -647,7 +908,7 @@ def create_app(*, conditions: Callable[[str], BoxState] | None = None,
     @app.get("/pc/datorer")
     @app.get("/pc/datorer/")
     def pc_computers_page():
-        return static_file("index.html")
+        return page(corner="tl")
 
     @app.get("/pc/datorer.json")
     def pc_computers():

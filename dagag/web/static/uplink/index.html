@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>U.P.L.I.N.K.</title>
+<style>
+:root{
+  --g:#33ff66; --g-dim:#1f9940; --g-dark:#0b3a1a; --bg:#020a04; --amber:#ffb833;
+  --gi:1;
+  --glow:0 0 calc(1px + 1.5px*var(--gi)) rgba(51,255,102,calc(.45*var(--gi))),0 0 calc(4px*var(--gi)) rgba(51,255,102,calc(.6*var(--gi))),0 0 calc(10px*var(--gi)) rgba(51,255,102,calc(.4*var(--gi))),0 0 calc(22px*var(--gi)) rgba(51,255,102,calc(.22*var(--gi)));
+  --red:#ff3344; --red-glow:0 0 calc(1px + 1.5px*var(--gi)) rgba(255,51,68,calc(.45*var(--gi))),0 0 calc(4px*var(--gi)) rgba(255,51,68,calc(.6*var(--gi))),0 0 calc(10px*var(--gi)) rgba(255,51,68,calc(.4*var(--gi))),0 0 calc(22px*var(--gi)) rgba(255,51,68,calc(.22*var(--gi)));
+  --amber-glow:0 0 calc(1px + 1.5px*var(--gi)) rgba(255,184,51,calc(.45*var(--gi))),0 0 calc(4px*var(--gi)) rgba(255,184,51,calc(.6*var(--gi))),0 0 calc(10px*var(--gi)) rgba(255,184,51,calc(.4*var(--gi))),0 0 calc(22px*var(--gi)) rgba(255,184,51,calc(.22*var(--gi)));
+  --edge:0 0 calc(4px*var(--gi)) rgba(51,255,102,calc(.45*var(--gi))),0 0 calc(12px*var(--gi)) rgba(51,255,102,calc(.22*var(--gi))),inset 0 0 calc(6px*var(--gi)) rgba(51,255,102,calc(.12*var(--gi)));
+}
+*{box-sizing:border-box}
+html{-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:#000;color:var(--g);
+  font-family:"Courier New",Consolas,monospace;-webkit-text-size-adjust:100%}
+body{display:flex;justify-content:center;padding:10px;overscroll-behavior:none}
+::selection{background:var(--g);color:#000;text-shadow:none}
+.bezel{width:100%;max-width:760px;overflow:hidden;background:#101410;border-radius:28px;padding:14px;
+  box-shadow:inset 0 0 0 2px #2a322a,inset 0 0 30px #000,0 0 calc(40px*var(--gi)) rgba(51,255,102,calc(.08*var(--gi)))}
+.screen{position:relative;background:var(--bg);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;
+  height:calc(100vh - 56px);height:calc(100dvh - 56px);min-height:600px;padding:14px 14px 16px;text-shadow:var(--glow);
+  box-shadow:inset 0 0 60px rgba(0,0,0,.9),inset 0 0 4px var(--g-dim);animation:flicker 4s infinite;user-select:none;-webkit-user-select:none}
+.screen::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:50;
+  background:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0,rgba(0,0,0,0) 2px,rgba(0,0,0,.28) 3px,rgba(0,0,0,0) 4px)}
+.screen::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:51;
+  background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.75) 100%)}
+@keyframes flicker{0%,100%{opacity:1}47%{opacity:.985}50%{opacity:.95}53%{opacity:.99}78%{opacity:.975}}
+@keyframes blink{50%{opacity:0}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes dialglitch{
+  0%{color:var(--g);transform:none;clip-path:none;filter:none}
+  10%{color:var(--red);transform:translate(-4px,1px) skewX(8deg);filter:drop-shadow(-3px 0 rgba(255,0,60,.9)) drop-shadow(3px 0 rgba(0,220,255,.85)) brightness(1.5)}
+  22%{color:var(--g);transform:translate(5px,-1px) skewX(-6deg);clip-path:inset(10% 0 60% 0);filter:drop-shadow(3px 0 rgba(255,0,60,.9)) drop-shadow(-3px 0 rgba(0,220,255,.85))}
+  34%{color:var(--red);transform:translate(-2px,0);clip-path:inset(55% 0 8% 0);filter:drop-shadow(-2px 0 rgba(255,0,60,.9)) drop-shadow(2px 0 rgba(0,220,255,.7)) contrast(1.6)}
+  48%{color:var(--g);transform:translateX(3px) skewX(5deg);clip-path:none;filter:brightness(.6)}
+  62%{color:var(--red);transform:translate(-3px,1px);clip-path:inset(30% 0 35% 0);filter:drop-shadow(-3px 0 rgba(255,0,60,.9)) drop-shadow(3px 0 rgba(0,220,255,.7))}
+  78%{color:var(--red);transform:skewX(-3deg);clip-path:none;filter:brightness(1.4)}
+  90%{color:var(--red);transform:translateX(1px);filter:none}
+  100%{color:var(--red);transform:none;clip-path:none;filter:none}
+}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+@keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes flash{0%{background:rgba(51,255,102,.55)}100%{background:rgba(51,255,102,.03)}}
+@keyframes slidein{0%{transform:translateX(40px);opacity:0}100%{transform:none;opacity:1}}
+@keyframes lowflick{0%,100%{opacity:1}50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){
+  .screen,.cursor,.blink,.cell.pop,.cmd.flash,.cmd.slide,.cmd.shake,.glitching,.bar.crit,.glitch,.live,.vid.tune .st,.vid.tune img{animation:none!important}
+}
+.hidden{display:none!important}
+.lbl{font-size:.72rem;text-transform:uppercase;letter-spacing:.14em;color:var(--g-dim)}
+button{font:inherit;color:var(--g);text-shadow:inherit;background:#000;border:2px solid var(--g);padding:8px 12px;min-height:40px;
+  cursor:pointer;text-transform:uppercase;letter-spacing:.1em;font-size:.8rem;border-radius:0;box-shadow:var(--edge);touch-action:manipulation}
+button:hover,button:focus-visible{background:var(--g);color:#000;text-shadow:none;outline:none}
+.cursor{display:inline-block;width:.6em;height:1em;background:var(--g);vertical-align:-2px;margin-left:6px;animation:blink 1s steps(1) infinite}
+.blink{animation:blink 2.4s steps(1) infinite}
+.logo .cursor{animation-duration:2.4s}
+.corner{position:absolute;top:10px;right:10px;z-index:10;display:flex;gap:6px}
+.corner button{min-height:32px;padding:4px 8px;font-size:.7rem;border-width:1px}
+main{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;justify-content:center}
+.center{align-items:center;text-align:center;gap:14px}
+h1{font-size:1.15rem;letter-spacing:.2em;margin:0;text-transform:uppercase}
+h1.logo{font-size:clamp(1.6rem,8vw,2.6rem);letter-spacing:.25em;margin-right:-.25em}
+.sub{font-size:.8rem;color:var(--g-dim);text-transform:uppercase;letter-spacing:.12em}
+.big{font-size:clamp(1.8rem,9vw,3rem);letter-spacing:.2em;text-transform:uppercase}
+.red{color:var(--red);text-shadow:var(--red-glow)}
+.amber{color:var(--amber);text-shadow:var(--amber-glow)}
+.glitch{animation:dialglitch .35s steps(1) 2}
+.hud{display:flex;justify-content:space-between;gap:8px;margin-bottom:10px;padding-right:0;font-size:.95rem;letter-spacing:.1em;text-transform:uppercase}
+.hud b{font-weight:normal;color:var(--g)}
+.hud .lbl{margin-right:6px}
+.cmd{border:2px solid var(--g);padding:12px 10px;background:rgba(51,255,102,.03);box-shadow:var(--edge);text-align:center;margin:0 auto;width:100%}
+.cmd.flash{animation:flash .35s ease-out}
+.cmd.slide{animation:slidein .22s ease-out}
+.cmd.shake{animation:shake .3s}
+.cmdhead{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:12px}
+.cmdhead .ico{width:44px;height:44px;flex:none;border:1px solid var(--g-dim);padding:6px}
+.cmdname{font-size:clamp(1.1rem,5.5vw,1.7rem);letter-spacing:.16em;text-transform:uppercase}
+.cmdcount{font-size:.7rem;color:var(--g-dim);letter-spacing:.14em;text-align:left}
+svg{display:block}
+.ico svg,.q svg{width:100%;height:100%;filter:drop-shadow(0 0 calc(3px*var(--gi)) currentColor)}
+.arrows{display:flex;justify-content:center;gap:6px}
+.cell{flex:1 1 0;max-width:68px;aspect-ratio:1;color:var(--g-dim);display:flex;align-items:center;justify-content:center;padding:0}
+.cell svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:miter;filter:drop-shadow(0 0 calc(2px*var(--gi)) currentColor)}
+.cell.done{color:var(--g)}
+.cell.done svg{fill:currentColor;filter:drop-shadow(0 0 calc(4px*var(--gi)) var(--g)) drop-shadow(0 0 calc(10px*var(--gi)) rgba(51,255,102,calc(.5*var(--gi))))}
+.cell.pop{animation:pop .15s ease-out}
+.glitching{animation:dialglitch .35s steps(1) 1}
+.glitching .cell{color:var(--red)}
+.cell.D svg{transform:rotate(180deg)}.cell.L svg{transform:rotate(-90deg)}.cell.R svg{transform:rotate(90deg)}
+.queue{display:flex;justify-content:center;gap:8px;margin-top:14px;min-height:40px;align-items:center}
+.queue .lbl{margin-right:4px}
+.q{width:36px;height:36px;border:1px solid var(--g-dark);color:var(--g-dim);padding:6px;opacity:.7}
+.bar{height:18px;border:2px solid var(--g);margin-top:14px;background:#000;box-shadow:var(--edge);position:relative}
+.bar i{display:block;height:100%;background:var(--g);box-shadow:0 0 calc(8px*var(--gi)) var(--g)}
+.bar.warn{border-color:var(--amber)}.bar.warn i{background:var(--amber);box-shadow:0 0 calc(8px*var(--gi)) var(--amber)}
+.bar.crit{border-color:var(--red);animation:lowflick .25s steps(1) infinite}.bar.crit i{background:var(--red);box-shadow:0 0 calc(8px*var(--gi)) var(--red)}
+.barlbl{display:flex;justify-content:space-between;margin-top:14px}
+.tally{text-align:left;font-size:1.05rem;letter-spacing:.1em;text-transform:uppercase;min-width:min(100%,360px)}
+.tally div{display:flex;justify-content:space-between;gap:20px;padding:3px 0}
+.tally .tot{border-top:2px solid var(--g);margin-top:6px;padding-top:8px;font-size:1.25rem}
+.pad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,64px);gap:6px;justify-content:center;margin-top:14px;flex:none}
+.pad button{min-width:56px;min-height:56px;width:100%;height:100%;padding:12%;touch-action:none;box-shadow:var(--edge),inset 0 0 calc(8px*var(--gi)) rgba(51,255,102,calc(.25*var(--gi)))}
+.pad button svg{width:100%;height:100%;fill:currentColor}
+.pad button:active{background:var(--g);color:#000}
+.pad .U{grid-column:2;grid-row:1}.pad .L{grid-column:1;grid-row:2}.pad .D{grid-column:2;grid-row:2}.pad .R{grid-column:3;grid-row:2}
+.pad .arr{display:flex;align-items:center;justify-content:center}
+.pad .D .arr{transform:rotate(180deg)}.pad .L .arr{transform:rotate(-90deg)}.pad .R .arr{transform:rotate(90deg)}
+.overlay{position:absolute;inset:0;z-index:20;background:rgba(2,10,4,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
+@media (max-height:700px){.pad{grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,56px)}.cmd{padding:8px}.queue{margin-top:8px}.bar,.hud{margin-top:8px}}
+/* --- Dagag video call --- */
+.call{flex:none;width:min(100%,220px);margin:0 auto 10px;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.chead{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;color:var(--g-dim);white-space:nowrap;overflow:hidden}
+.live{color:var(--red);text-shadow:var(--red-glow);animation:pulse 2s ease-in-out infinite}
+.sig{display:flex;align-items:flex-end;gap:2px;height:10px}
+.sig i{width:3px;background:var(--g);box-shadow:0 0 calc(4px*var(--gi)) var(--g)}
+.sig i:nth-child(1){height:3px}.sig i:nth-child(2){height:5px}.sig i:nth-child(3){height:7px}.sig i:nth-child(4){height:10px}
+.sig i.off{background:var(--g-dark);box-shadow:none}
+.vid{position:relative;aspect-ratio:4/3;border:2px solid var(--g);background:#000;box-shadow:var(--edge);overflow:hidden}
+.vid img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;display:block}
+.vid img.on{opacity:1}
+.vid::before{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;
+  background:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0,rgba(0,0,0,0) 2px,rgba(0,0,0,.35) 3px,rgba(0,0,0,0) 4px)}
+.vid .st{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;
+  background:repeating-linear-gradient(0deg,rgba(51,255,102,.4) 0 1px,rgba(0,0,0,.6) 1px 3px),linear-gradient(90deg,rgba(255,255,255,.15),transparent 40%,rgba(51,255,102,.25))}
+@keyframes tune{0%{opacity:.95;clip-path:inset(0);transform:translateX(-6px)}33%{opacity:.75;clip-path:inset(20% 0 55% 0);transform:translateX(8px)}66%{opacity:.85;clip-path:inset(55% 0 15% 0);transform:translateX(-4px)}100%{opacity:0;clip-path:inset(0);transform:none}}
+@keyframes tear{0%{transform:translateX(5px);filter:brightness(1.8) contrast(1.4)}50%{transform:translateX(-4px) skewX(3deg);filter:brightness(.6)}100%{transform:none;filter:none}}
+.vid.tune .st{animation:tune .15s steps(1) 1}
+.vid.tune img.on{animation:tear .15s steps(1) 1}
+.say{min-width:0;min-height:58px;border:2px solid var(--g-dim);background:rgba(51,255,102,.03);box-shadow:var(--edge);padding:6px 8px;overflow:hidden;
+  font-size:.68rem;line-height:1.35;letter-spacing:.05em;text-transform:uppercase;text-align:left;overflow-wrap:anywhere}
+.say b{font-weight:normal;color:var(--g-dim);margin-right:6px}
+.say .cursor{width:.5em;height:.9em;margin-left:2px;vertical-align:-1px}
+/* compact: video and text side by side (phones, short windows) */
+@media (max-width:560px),(max-height:820px){
+  .call{width:min(100%,400px);grid-template-columns:132px minmax(0,1fr);grid-template-areas:"h h" "v s";gap:6px 8px;margin-bottom:8px}
+  .chead{grid-area:h}.vid{grid-area:v}.say{grid-area:s;min-height:0}
+}
+@media (max-width:560px){.call{margin-top:34px}}
+</style>
+</head>
+<body>
+<div class="bezel"><div class="screen">
+  <div class="corner">
+    <button id="btn-pause" type="button" tabindex="-1">PAUSE</button>
+    <button id="btn-snd" type="button" tabindex="-1">SND ON</button>
+  </div>
+
+  <div class="call" id="call">
+    <div class="chead"><span class="live">&#9679; LIVE</span><span>DAGAG // CH-07</span><span id="clock">00:00</span>
+      <span class="sig" id="sig"><i></i><i></i><i></i><i></i></span></div>
+    <div class="vid" id="vid" role="img" aria-label="Video call with Dagag">
+      <img id="m-waving" class="on" src="dagag/waving.gif" alt="">
+      <img id="m-thumbsup" src="dagag/thumbsup.gif" alt="">
+      <img id="m-shrug" src="dagag/shrug.gif" alt="">
+      <img id="m-worried" src="dagag/worried.gif" alt="">
+      <img id="m-thinking" src="dagag/thinking.gif" alt="">
+      <div class="st"></div>
+    </div>
+    <div class="say"><b>DAGAG:</b><span id="say-t"></span><span class="cursor"></span></div>
+  </div>
+
+  <main id="s-title" class="center">
+    <h1 class="logo">U.P.L.I.N.K.<span class="cursor"></span></h1>
+    <div class="sub" style="margin:-2px 0 10px;font-size:.72rem;letter-spacing:.14em">(URGENT PROVISIONS LINE IN NEED OF KINDNESS)</div>
+    <div class="sub">SUPPLY UPLINK // KEEP DAGAG ALIVE</div>
+    <div class="big blink" style="font-size:1.1rem;letter-spacing:.2em">PRESS ANY ARROW TO BEGIN</div>
+    <div class="lbl">HI SCORE <span id="t-hi" style="color:var(--g)">0</span></div>
+    <div class="lbl">ARROWS / WASD OR D-PAD // ESC PAUSES</div>
+  </main>
+
+  <main id="s-intro" class="center hidden">
+    <div class="big" id="i-round">ROUND 1</div>
+    <div class="sub blink">GET READY</div>
+  </main>
+
+  <main id="s-play" class="hidden">
+    <div class="hud">
+      <span><span class="lbl">ROUND</span><b id="p-round">1</b></span>
+      <span><span class="lbl">SCORE</span><b id="p-score">0</b></span>
+      <span><span class="lbl">HI</span><b id="p-hi">0</b></span>
+    </div>
+    <div class="cmd" id="cmd">
+      <div class="cmdhead">
+        <div class="ico" id="c-ico"></div>
+        <div><div class="cmdname" id="c-name"></div><div class="cmdcount" id="c-count"></div></div>
+      </div>
+      <div class="arrows" id="arrows"></div>
+    </div>
+    <div class="queue" id="queue"></div>
+    <div class="barlbl lbl"><span>SIGNAL</span><span id="p-sec"></span></div>
+    <div class="bar" id="bar"><i id="bar-i"></i></div>
+    <div class="overlay hidden" id="pause">
+      <div class="big">PAUSED</div>
+      <div class="sub blink">// PRESS ESC //</div>
+    </div>
+  </main>
+
+  <main id="s-tally" class="center hidden">
+    <h1 id="y-title">ROUND 1 COMPLETE</h1>
+    <div class="tally" id="tally"></div>
+  </main>
+
+  <main id="s-over" class="center hidden">
+    <div class="big red glitch">SIGNAL LOST</div>
+    <div class="sub red">DAGAG WILTED</div>
+    <div class="sub">FINAL SCORE <span id="o-score" style="color:var(--g)">0</span> // ROUND <span id="o-round" style="color:var(--g)">1</span></div>
+    <div class="amber hidden" id="o-new" style="letter-spacing:.2em">NEW HIGH SCORE</div>
+    <div class="big blink" style="font-size:1.1rem;letter-spacing:.2em" id="o-retry">PRESS ANY ARROW TO RETRY</div>
+  </main>
+
+  <div class="pad" id="pad"></div>
+</div></div>
+
+<script>
+"use strict";
+/* ---------- data ---------- */
+const ICON = {
+  DROP:'<path d="M8 1.5C5 6 3.5 8 3.5 10.5a4.5 4.5 0 0 0 9 0C12.5 8 11 6 8 1.5z"/>',
+  SPORES:'<circle cx="4" cy="11" r="1"/><circle cx="8" cy="7" r="1"/><circle cx="12" cy="11" r="1"/><circle cx="6" cy="3.5" r="1"/><circle cx="11" cy="3.5" r="1"/>',
+  RAIN:'<path d="M4.5 9a3 3 0 0 1 .5-5.9A4 4 0 0 1 12.5 4a2.5 2.5 0 0 1-.5 5z"/><path d="M5 12l-1 2.5M8.5 12l-1 2.5M12 12l-1 2.5"/>',
+  SHADE:'<path d="M1.5 8a6.5 6.5 0 0 1 13 0z"/><path d="M8 8v5.5a1.5 1.5 0 0 1-3 0"/>',
+  MOSS:'<path d="M1.5 14.5h13M4 14.5V9M4 9L2.5 7M4 9l1.5-2M8 14.5V6M8 6L6.5 4M8 6l1.5-2M12 14.5V9M12 9l-1.5-2M12 9l1.5-2"/>',
+  WORM:'<path d="M2 11c2-4 3-4 4 0s2 4 4 0 2-3 4-1"/><path d="M14 9.5v.01"/>',
+  ROOT:'<path d="M8 1v6M8 7L4 10v5M8 7l4 3v5M8 9v6M4 12l-2 1M12 12l2 1"/>',
+  MYCELIUM:'<circle cx="3" cy="8" r="1.5"/><circle cx="13" cy="4" r="1.5"/><circle cx="13" cy="12" r="1.5"/><path d="M4.5 8h3l4-3.5M7.5 8l4 3.5"/>',
+  MIST:'<path d="M2 4h9M5 8h9M2 12h9"/>',
+  LEAF:'<path d="M3 13C3 6 7 3 13 3c0 6-3 10-10 10zM3 13l6-6"/>',
+  LOG:'<path d="M4 3.5h9v9H4"/><ellipse cx="4" cy="8" rx="2.5" ry="4.5"/><ellipse cx="4" cy="8" rx="1" ry="2"/>',
+  NEEDLE:'<path d="M2 14L12 3M5 14L15 3M8 14l7-8"/>',
+  MULCH:'<rect x="2" y="9" width="5" height="3"/><rect x="8" y="6" width="5" height="3"/><rect x="8" y="11" width="6" height="3"/>',
+  PUDDLE:'<ellipse cx="8" cy="12" rx="6.5" ry="2.5"/><ellipse cx="8" cy="12" rx="3" ry="1"/><path d="M8 2.5L6.5 6a1.5 1.5 0 0 0 3 0z"/>',
+  HEAP:'<path d="M1.5 14.5h13M2.5 14.5C4 8 6 5 8 5s4 3 5.5 9.5M6 11v.01M9 9v.01M10 12v.01M7 8v.01"/>',
+  HUMID:'<path d="M5 6C3.5 8 3 9 3 10a2 2 0 0 0 4 0c0-1-.5-2-2-4z"/><path d="M12 14V3M9 6l3-3 3 3"/>',
+  SOIL:'<path d="M1.5 5h13M1.5 9h13M1.5 13h13M4 7v.01M9 7v.01M12 11v.01M6 11v.01"/>',
+  FOG:'<path d="M4 7a3 3 0 0 1 5-2 3 3 0 0 1 4 2M1.5 10h13M3.5 13h9"/>',
+  OAK:'<path d="M8 15V9M8 9c-3 0-4-2-3-3-2-1-2-3 0-3 0-2 2-2 3-1 1-1 3-1 3 1 2 0 2 2 0 3 1 1 0 3-3 3z"/>',
+  WOOD:'<path d="M2 13L10 5M6 9L5 5M8.5 6.5L13 7M10 5l1-3"/>',
+  SUN:'<circle cx="8" cy="8" r="2.5"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.5 3.5l1.4 1.4M11.1 11.1l1.4 1.4M12.5 3.5l-1.4 1.4M4.9 11.1l-1.4 1.4"/>',
+  ACORN:'<path d="M3 7h10a5 5 0 0 0-10 0zM4.5 7c0 4 1.5 7 3.5 8 2-1 3.5-4 3.5-8M8 2V1"/>',
+  FLOOR:'<path d="M1.5 14.5h13M8 14.5V5M8 1.5l-3 5h6zM8 5.5l-3.5 5h7z"/>',
+  CLOUD:'<path d="M4 12a3 3 0 0 1 .5-5.9A4 4 0 0 1 12 7a2.5 2.5 0 0 1-.5 5z"/>'
+};
+const COMMANDS = [
+  ['MORNING DEW','URDL','DROP'],      ['SPORE BREEZE','UURLD','SPORES'],
+  ['RAIN SHOWER','LLUR','RAIN'],      ['COOL SHADE','DDLRU','SHADE'],
+  ['MOSS BLANKET','LDDRUL','MOSS'],   ['WORM CREW','RUULD','WORM'],
+  ['TREE ROOTS','DUDLR','ROOT'],      ['MYCELIUM LINK','ULDRUR','MYCELIUM'],
+  ['NIGHT MIST','RRULD','MIST'],      ['LEAF LITTER','DDRUD','LEAF'],
+  ['ROTTING LOG','LUURDD','LOG'],     ['PINE NEEDLES','UDUR','NEEDLE'],
+  ['BARK MULCH','RDLUUL','MULCH'],    ['PUDDLE','LLDRR','PUDDLE'],
+  ['COMPOST HEAP','URDDLU','HEAP'],   ['HUMIDITY UP','UUUD','HUMID'],
+  ['DAMP SOIL','DRDLUR','SOIL'],      ['FOG BANK','RLRUD','FOG'],
+  ['OAK LEAVES','LDLURR','OAK'],      ['DEAD WOOD','UDLLRD','WOOD'],
+  ['DAPPLED SUN','DRUULDR','SUN'],    ['ACORN CAP','ULURD','ACORN'],
+  ['FOREST FLOOR','UDLRUDLR','FLOOR'],['CLOUD COVER','DLU','CLOUD']
+].map(([name, seq, icon]) => ({ name, seq: [...seq], icon }));
+const ARROW_SVG = '<svg viewBox="0 0 24 24"><path d="M12 3l9 10h-6v8H9v-8H3z"/></svg>';
+const KEYS = { arrowup:'U', w:'U', arrowdown:'D', s:'D', arrowleft:'L', a:'L', arrowright:'R', d:'R' };
+
+/* ---------- state ---------- */
+const TIME_PER_CODE = 2; // seconds added for each completed supply
+const G = {
+  screen: 'title', round: 1, score: 0, hi: 0, time: 0, max: 10,
+  queue: [], idx: 0, pos: 0, mistakes: 0, paused: false, snd: true,
+  lockUntil: 0, last: 0, timers: [], actx: null
+};
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage unavailable */ } }
+};
+
+/* ---------- sound ---------- */
+function ensureAudio() {
+  if (!G.actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) G.actx = new AC(); }
+  if (G.actx && G.actx.state === 'suspended') G.actx.resume();
+}
+function beep(freq, dur, type, vol, delay = 0, endFreq = freq) {
+  if (!G.snd || !G.actx) return;
+  const t = G.actx.currentTime + delay, o = G.actx.createOscillator(), g = G.actx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.linearRampToValueAtTime(endFreq, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(G.actx.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+const sfx = {
+  ok:    () => beep(1320, 0.06, 'square', 0.06),
+  bad:   () => beep(130, 0.22, 'square', 0.09, 0, 80),
+  done:  () => [880, 1175, 1760].forEach((f, i) => beep(f, 0.12, 'triangle', 0.12, i * 0.07)),
+  tick:  () => beep(660, 0.07, 'triangle', 0.1),
+  round: () => [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.14, 'triangle', 0.12, i * 0.09)),
+  over:  () => [330, 247, 185, 123].forEach((f, i) => beep(f, 0.25, 'square', 0.09, i * 0.2))
+};
+function setSnd(on) { G.snd = on; store.set('uplink.snd', on ? '1' : '0'); $('btn-snd').textContent = on ? 'SND ON' : 'SND OFF'; }
+
+/* ---------- screens ---------- */
+const SCREENS = ['title', 'intro', 'play', 'tally', 'over'];
+function show(name) {
+  G.screen = name;
+  SCREENS.forEach(s => $('s-' + s).classList.toggle('hidden', s !== name));
+  $('btn-pause').classList.toggle('hidden', name !== 'play');
+  dagagScreen(name);
+}
+function later(fn, ms) { G.timers.push(setTimeout(fn, ms)); }
+function clearTimers() { G.timers.forEach(clearTimeout); G.timers = []; }
+
+/* ---------- command selection ---------- */
+function roundCount(r) { return Math.min(16, 5 + r); }
+function roundTime(r) { return Math.max(6, 10 - 0.4 * (r - 1)); }
+function pickCommand(target, prev) {
+  const pool = COMMANDS.filter(c => c !== prev);
+  const w = pool.map(c => 1 / (1 + Math.abs(c.seq.length - target)) ** 2);
+  let n = Math.random() * w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < pool.length; i++) { n -= w[i]; if (n <= 0) return pool[i]; }
+  return pool[pool.length - 1];
+}
+function buildQueue(r) {
+  const target = Math.min(7, 3.8 + 0.3 * (r - 1)), q = [];
+  for (let i = 0; i < roundCount(r); i++) q.push(pickCommand(target, q[i - 1]));
+  return q;
+}
+
+/* ---------- rendering ---------- */
+const svgIcon = key => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="square">${ICON[key]}</svg>`;
+const cur = () => G.queue[G.idx];
+function retrigger(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+function renderHud() {
+  $('p-round').textContent = G.round;
+  $('p-score').textContent = G.score;
+  $('p-hi').textContent = Math.max(G.hi, G.score);
+}
+function renderQueue() {
+  $('queue').innerHTML = '<span class="lbl">NEXT</span>' +
+    G.queue.slice(G.idx + 1, G.idx + 6).map(c => `<div class="q">${svgIcon(c.icon)}</div>`).join('');
+}
+function renderCommand() {
+  const c = cur();
+  $('c-ico').innerHTML = svgIcon(c.icon);
+  $('c-name').textContent = c.name;
+  $('c-count').textContent = `SUPPLY ${G.idx + 1}/${G.queue.length}`;
+  $('arrows').innerHTML = c.seq.map(d => `<div class="cell ${d}">${ARROW_SVG}</div>`).join('');
+  renderQueue();
+  retrigger($('cmd'), 'slide');
+}
+function renderProgress() {
+  [...$('arrows').children].forEach((cell, i) => cell.classList.toggle('done', i < G.pos));
+}
+function renderBar() {
+  const f = Math.max(0, G.time / G.max), bar = $('bar');
+  $('bar-i').style.width = (f * 100) + '%';
+  bar.classList.toggle('warn', f < 0.4 && f >= 0.2);
+  bar.classList.toggle('crit', f < 0.2);
+  $('p-sec').textContent = Math.max(0, G.time).toFixed(1) + 's';
+}
+
+/* ---------- DAGAG (video-call mascot; they request the commands and react to how it goes) ---------- */
+const MOODS = ['waving', 'thumbsup', 'shrug', 'worried', 'thinking'];
+const P = { ACK: 1, REQ: 2, MOOD: 3 };   // line priorities
+const LINES = {
+  req: ['I need {c}. My cap is drying out!', 'Quick, {c}. I am starving.', 'Send {c}. I am not being dramatic. (Yes I am.)', 'Can I get {c}? It is for... survival.',
+    '{c}, please. I am fading.', 'Urgent: {c}. My gills are filing a complaint.', "Whenever you're ready: {c}. (Be ready.)",
+    'Put me down for {c}. I am wilting.', '{c}. Now. I can feel myself shrivelling.', '{c}, please. Politely dying.'],
+  ack: ['Ahh, moist.', 'Delicious decay.', 'Mycelium approves.', 'That hit the spot.', 'Mm, earthy.', 'Perfect. Squishy.', 'I feel plumper already.', 'Nature is healing.'],
+  thumbsup: ['Thriving. Absolutely thriving.', 'Look at me, all plump and happy.', 'Cap: firm. Gills: fabulous.', "Now THAT'S good soil."],
+  worried: ["I'm wilting! WILTING!", 'My gills are going crispy!', 'Is it supposed to be this dry in here?', 'I can feel my cap shrivelling!'],
+  shrug: ["That's not food. That's not anything.", 'Did you just send me gravel?', 'Was that a typo? I cannot eat a typo.', "I'm sure it's the keyboard's fault."],
+  title: ['Hi! I\'m Dagag. Please keep me alive.', "Oh, you're here. Good. I'm very hungry.", 'Hello! I am a mushroom. I need things.', 'Welcome. Please do not let me dry out.'],
+  intro: ["Round {r}. I'm a growing mushroom, I need more.", "Round {r}. My appetite has grown. So has my cap.", 'Round {r}. Same mushroom, bigger needs.', 'Round {r}. Please. More. Moist.'],
+  tally: ['Great round. My spores thank you.', "That's all of it. For now.", 'Nice work. I am almost plump.', 'Lovely. I will be hungry again shortly.'],
+  overNew: ['Hmm. A new record. I feel... plump.', "New high score? I'm bigger than I've ever been.", 'Record broken. I am glowing. Slightly.', "A record. I'm genuinely a little moved. And damp."],
+  over: ['Too... dry... call... back...', 'Wilting... tell... the... moss...', 'Hello? ...Hello? I have dried out.', 'Call ended. I am now jerky.']
+};
+const D = { mood: null, since: 0, miss: [], shrugUntil: 0, prio: 0, lineAt: -1e9, typer: 0, pend: 0, reqT: 0, t0: null, sec: -1, sig: -1 };
+const lastPick = new Map();
+function pick(arr) {   // random entry, never the same one twice in a row
+  let i;
+  do { i = Math.floor(Math.random() * arr.length); } while (arr.length > 1 && i === lastPick.get(arr));
+  lastPick.set(arr, i);
+  return arr[i];
+}
+function typeOut(text) {
+  const el = $('say-t'); clearInterval(D.typer);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = text; return; }
+  let n = 0; el.textContent = '';
+  D.typer = setInterval(() => { el.textContent = text.slice(0, ++n); if (n >= text.length) clearInterval(D.typer); }, 25);
+}
+// A lower-priority line never interrupts a higher one shown <1.2 s ago; requests wait their turn, acks are dropped.
+function say(text, prio, wait = false) {
+  const now = performance.now(), left = D.lineAt + 1200 - now;
+  if (prio < D.prio && left > 0) { if (wait) D.pend = setTimeout(() => say(text, prio, true), left + 10); return; }
+  D.prio = prio; D.lineAt = now; typeOut(text);
+}
+function setMood(m, silent = false) {
+  if (m === D.mood) return;
+  D.mood = m; D.since = performance.now();
+  MOODS.forEach(k => $('m-' + k).classList.toggle('on', k === m));
+  retrigger($('vid'), 'tune');
+  if (!silent && LINES[m]) say(pick(LINES[m]), P.MOOD);
+}
+function setSig(n) {
+  if (n === D.sig) return;
+  D.sig = n; [...$('sig').children].forEach((el, i) => el.classList.toggle('off', i >= n));
+}
+function dagagRequest() {
+  if (G.screen !== 'play') return;
+  clearTimeout(D.pend);
+  say(pick(LINES.req).replace('{c}', cur().name), P.REQ, true);
+}
+function dagagAck() {   // short ack now, the next request ~600 ms later
+  clearTimeout(D.pend); clearTimeout(D.reqT);
+  say(pick(LINES.ack), P.ACK);
+  D.reqT = setTimeout(dagagRequest, 600);
+}
+function dagagScreen(name) {
+  clearTimeout(D.pend); clearTimeout(D.reqT);
+  D.miss = []; D.shrugUntil = 0;
+  if (name === 'over') return;   // gameOver() calls dagagOver() once it knows about the record
+  setSig(4);
+  if (name === 'play') { setMood('thumbsup', true); dagagRequest(); return; }
+  setMood(name === 'tally' ? 'thumbsup' : 'waving', true);
+  say(pick(LINES[name]).replace('{r}', G.round), P.MOOD);
+}
+function dagagOver(isNew) {
+  setMood(isNew ? 'thinking' : 'shrug', true); setSig(0);
+  say(pick(isNew ? LINES.overNew : LINES.over), P.MOOD);
+}
+function updateClock(now) {
+  if (D.t0 === null) return;
+  const s = Math.floor((now - D.t0) / 1000);
+  if (s === D.sec) return;
+  D.sec = s; $('clock').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}
+function updateDagag(now) {   // mood from time left + recent mistakes, with hysteresis and a 1.2 s minimum on screen
+  const f = G.time / G.max;
+  D.miss = D.miss.filter(t => now - t <= 6000);
+  if (D.miss.length >= 3) D.shrugUntil = now + 3000;
+  setSig(Math.max(1, Math.ceil(f * 4)));
+  let want = D.mood;
+  if (f < 0.30 || (D.mood === 'worried' && f <= 0.40)) want = 'worried';
+  else if (D.shrugUntil > now) want = 'shrug';
+  else if (f > 0.60) want = 'thumbsup';
+  else if (D.mood === 'worried' || D.mood === 'shrug') want = 'waving';   // mid zone: relaxed idle
+  if (want !== D.mood && (want === 'worried' || now - D.since >= 1200)) setMood(want);
+}
+
+/* ---------- game flow ---------- */
+function startGame() {
+  clearTimers();
+  if (D.t0 === null) D.t0 = performance.now();
+  G.round = 1; G.score = 0;
+  startRound();
+}
+function startRound() {
+  show('intro');
+  $('i-round').textContent = 'ROUND ' + G.round;
+  sfx.round();
+  later(beginPlay, 1500);
+}
+function beginPlay() {
+  G.queue = buildQueue(G.round); G.idx = 0; G.pos = 0; G.mistakes = 0;
+  G.max = roundTime(G.round); G.time = G.max; G.paused = false;
+  show('play');
+  $('pause').classList.add('hidden');
+  renderHud(); renderCommand(); renderBar();
+  G.last = performance.now();
+}
+function press(dir) {
+  const c = cur(), cells = $('arrows').children;
+  if (dir === c.seq[G.pos]) {
+    const cell = cells[G.pos];
+    G.pos++; renderProgress(); retrigger(cell, 'pop'); sfx.ok();
+    if (G.pos === c.seq.length) completeCommand(c);
+  } else {
+    G.mistakes++; D.miss.push(performance.now()); G.pos = 0; renderProgress(); sfx.bad();
+    retrigger($('arrows'), 'glitching'); retrigger($('cmd'), 'shake');
+  }
+}
+function completeCommand(c) {
+  G.score += Math.round(c.seq.length * 5 * (1 + 0.1 * (G.round - 1)));
+  G.time = Math.min(G.max, G.time + TIME_PER_CODE);
+  sfx.done(); retrigger($('cmd'), 'flash');
+  G.idx++; G.pos = 0;
+  if (G.idx >= G.queue.length) return endRound();
+  renderHud(); renderCommand(); dagagAck();
+}
+function endRound() {
+  const bonus = 75 + 25 * G.round, timeB = Math.round(Math.max(0, G.time) / G.max * 100), perfect = G.mistakes === 0 ? 100 : 0;
+  const total = bonus + timeB + perfect;
+  G.score += total;
+  show('tally');
+  $('y-title').textContent = `ROUND ${G.round} COMPLETE`;
+  const lines = [['ROUND BONUS', bonus], ['TIME BONUS', timeB], ['PERFECT BONUS', perfect], ['TOTAL', total]];
+  $('tally').innerHTML = '';
+  lines.forEach(([label, val], i) => later(() => {
+    const row = document.createElement('div');
+    row.className = i === 3 ? 'tot' : '';
+    row.innerHTML = `<span>${label}</span><span>+${val}</span>`;
+    $('tally').appendChild(row); sfx.tick();
+  }, 300 + i * 450));
+  later(() => { G.round++; startRound(); }, 2600);
+}
+function gameOver() {
+  const isNew = G.score > G.hi;
+  if (isNew) { G.hi = G.score; store.set('uplink.hi', String(G.hi)); }
+  show('over');
+  $('o-score').textContent = G.score; $('o-round').textContent = G.round;
+  $('o-new').classList.toggle('hidden', !isNew);
+  $('t-hi').textContent = G.hi;
+  G.lockUntil = performance.now() + 1000;
+  sfx.over(); dagagOver(isNew);
+}
+function setPaused(p) {
+  if (G.screen !== 'play') return;
+  G.paused = p; G.last = performance.now();
+  $('pause').classList.toggle('hidden', !p);
+  $('btn-pause').textContent = p ? 'RESUME' : 'PAUSE';
+}
+
+/* ---------- loop ---------- */
+function frame(now) {
+  const dt = Math.min(0.1, (now - G.last) / 1000);
+  G.last = now; updateClock(now);
+  if (G.screen === 'play' && !G.paused) {
+    G.time -= dt; renderBar(); updateDagag(now);
+    if (G.time <= 0) { G.time = 0; renderBar(); gameOver(); }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- input ---------- */
+function onDirection(dir) {
+  ensureAudio();
+  if (G.screen === 'title') startGame();
+  else if (G.screen === 'over') { if (performance.now() >= G.lockUntil) startGame(); }
+  else if (G.screen === 'play' && !G.paused) press(dir);
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.preventDefault(); if (!e.repeat) setPaused(!G.paused); return; }
+  const dir = KEYS[e.key.toLowerCase()];
+  if (!dir || e.ctrlKey || e.metaKey || e.altKey) return;
+  e.preventDefault();
+  if (!e.repeat) onDirection(dir);
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
+$('pad').innerHTML = ['U', 'L', 'D', 'R'].map(d => `<button type="button" class="${d}" data-d="${d}" tabindex="-1" aria-label="${d}"><div class="arr">${ARROW_SVG.replace('<svg', '<svg style="width:100%;height:100%"')}</div></button>`).join('');
+$('pad').addEventListener('pointerdown', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  e.preventDefault(); onDirection(b.dataset.d);
+});
+$('btn-snd').addEventListener('click', () => { ensureAudio(); setSnd(!G.snd); });
+$('btn-pause').addEventListener('click', () => setPaused(!G.paused));
+$('pause').addEventListener('pointerdown', () => setPaused(false));
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---------- boot ---------- */
+G.hi = parseInt(store.get('uplink.hi', '0'), 10) || 0;
+$('t-hi').textContent = G.hi;
+setSnd(store.get('uplink.snd', '1') !== '0');
+show('title');
+requestAnimationFrame(t => { G.last = t; frame(t); });
+</script>
+</body>
+</html>

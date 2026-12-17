@@ -99,7 +99,7 @@ def test_spec_example_output(world, capsys):
     from dagag.core.safe_exec import ExecResult
     from tests.test_render import PING_GATEWAY_12
 
-    world.pings["172.29.41.16"] = lambda: ExecResult(True, 0, PING_GATEWAY_12, "", None, 1, ("ping",))
+    world.pings["172.16.16.16"] = lambda: ExecResult(True, 0, PING_GATEWAY_12, "", None, 1, ("ping",))
     assert run(["diagnose", "network"]) == 1
     expected = (GOLDEN / "cli_dns_fail.txt").read_text(encoding="utf-8")
     assert out_of(capsys).startswith(expected)

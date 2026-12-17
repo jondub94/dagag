@@ -194,7 +194,7 @@ try {
 } catch { Stop-Here '@@FAIL_GET@@' (Err $_) }
 
 # 2. Kör D.U.B.A.R. (läser bara av datorn)
-$params = @{ NoOpen = $true; Symptom = '@@SYMPTOM@@'; Lang = '@@LANG@@'; DirectCable = $true }
+$params = @{ NoOpen = $true; Symptom = '@@SYMPTOM@@'; Lang = '@@LANG@@'; DirectCable = @@DIRECTPS@@ }
 @@STARTLINE@@
 Write-Host '@@RUN@@'
 # 2>$null: vissa Windows-kommandon (t.ex. diskstatistik utan admin) skriver röda fel trots att D.U.B.A.R.
@@ -329,9 +329,9 @@ echo '@@RUN@@'
 # D.U.B.A.R. avslutar med 0 = OK, 1 = varningar, 2 = fel. Allt annat betyder att den inte kunde köras klart.
 RC=0
 if [ -n "$SD" ]; then
-  bash "$WORK/mac-linux/dubar.sh" --no-open --direct-cable --lang '@@LANG@@' '@@SYMPTOM@@' "$SD" </dev/null || RC=$?
+  bash "$WORK/mac-linux/dubar.sh" --no-open @@DIRECTSH@@--lang '@@LANG@@' '@@SYMPTOM@@' "$SD" </dev/null || RC=$?
 else
-  bash "$WORK/mac-linux/dubar.sh" --no-open --direct-cable --lang '@@LANG@@' '@@SYMPTOM@@' </dev/null || RC=$?
+  bash "$WORK/mac-linux/dubar.sh" --no-open @@DIRECTSH@@--lang '@@LANG@@' '@@SYMPTOM@@' </dev/null || RC=$?
 fi
 [ "$RC" -le 2 ] || fail '@@FAIL_RUN@@' "(kod $RC)"
 
@@ -402,7 +402,7 @@ def _fill(template: str, values: dict[str, str]) -> str:
     return text
 
 
-def _common_values(token: str, box_ip: str, port: int, p: Params) -> dict[str, str]:
+def _common_values(token: str, box_ip: str, port: int, p: Params, direct: bool = True) -> dict[str, str]:
     check_params(p)
     if not isinstance(token, str) or not _TOKEN_RE.match(token):
         raise ValueError("ogiltig token")
@@ -413,14 +413,16 @@ def _common_values(token: str, box_ip: str, port: int, p: Params) -> dict[str, s
     if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
         raise ValueError("ogiltigt portnummer")
     values = {"IP": str(ip), "PORT": str(port), "TOKEN": token, "PREFIX": token[:8],
-              "SYMPTOM": ",".join(p.symptoms), "LANG": p.lang}
+              "SYMPTOM": ",".join(p.symptoms), "LANG": p.lang,
+              # direktkabel: 169.254 och ingen DHCP är väntat. Via nätverket ska D.U.B.A.R. se DHCP-fel som fel.
+              "DIRECTPS": "$true" if direct else "$false", "DIRECTSH": "--direct-cable " if direct else ""}
     values.update(_MESSAGES[p.lang])
     return values
 
 
-def windows_cmd(token: str, box_ip: str, port: int, p: Params) -> str:
-    """Texten i dagag-start.cmd, med CRLF-radslut."""
-    values = _common_values(token, box_ip, port, p)
+def windows_cmd(token: str, box_ip: str, port: int, p: Params, direct: bool = True) -> str:
+    """Texten i dagag-start.cmd, med CRLF-radslut. direct=False när datorn kommer via nätverket."""
+    values = _common_values(token, box_ip, port, p, direct)
     values["STARTLINE"] = _PS_START.get(p.start) or (
         f"$params.StartDate = '{p.start}'" if p.start else "")
     # Mallen är en konstant; check_params har redan godkänt p.start (datum eller ett av tre ord).
@@ -429,8 +431,8 @@ def windows_cmd(token: str, box_ip: str, port: int, p: Params) -> str:
     return text.replace("\r\n", "\n").replace("\n", "\r\n")
 
 
-def unix_sh(token: str, box_ip: str, port: int, p: Params) -> str:
-    """Texten i dagag-start.sh (LF)."""
-    values = _common_values(token, box_ip, port, p)
+def unix_sh(token: str, box_ip: str, port: int, p: Params, direct: bool = True) -> str:
+    """Texten i dagag-start.sh (LF). direct=False när datorn kommer via nätverket."""
+    values = _common_values(token, box_ip, port, p, direct)
     values["STARTLINE"] = _SH_START.get(p.start) or (f"SD='{p.start}'" if p.start else "")
     return _fill(_SH, values)

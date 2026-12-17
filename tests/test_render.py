@@ -12,10 +12,10 @@ from dagag.reports import render
 from tests.fakes import failed, fx, ok, ping_result
 
 GOLDEN = Path(__file__).resolve().parent / "golden"
-PING_GATEWAY_12 = """PING 172.29.41.16 (172.29.41.16) 56(84) bytes of data.
-64 bytes from 172.29.41.16: icmp_seq=1 ttl=64 time=1.2 ms
+PING_GATEWAY_12 = """PING 172.16.16.16 (172.16.16.16) 56(84) bytes of data.
+64 bytes from 172.16.16.16: icmp_seq=1 ttl=64 time=1.2 ms
 
---- 172.29.41.16 ping statistics ---
+--- 172.16.16.16 ping statistics ---
 4 packets transmitted, 4 received, 0% packet loss, time 603ms
 rtt min/avg/max/mdev = 1.100/1.200/1.300/0.058 ms
 """
@@ -30,7 +30,7 @@ def spec_example(world, clock, run_id=123, neighbor=True):
     if neighbor:
         world.lldp = lambda: ok(fx("synthetic_lldp_1.json"))
     world.pings["1.1.1.1"] = lambda: ping_result("real/lease/ping_noreply.out")
-    world.pings["172.29.41.16"] = lambda: ExecResult(True, 0, PING_GATEWAY_12, "", None, 1, ("ping",))
+    world.pings["172.16.16.16"] = lambda: ExecResult(True, 0, PING_GATEWAY_12, "", None, 1, ("ping",))
     result = runner.run(None, clock, clock.sleep, settings=config.defaults())
     # fasta värden så att filen blir deterministisk
     result.update(run_id=run_id, started_at="2026-11-19T14:32:11+01:00", clock_synced=False, tool_version="0.1.0")

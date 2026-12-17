@@ -123,7 +123,7 @@ def test_status_text(lease, capsys):
     assert run(["status"]) == 0
     out = capsys.readouterr().out
     assert "uttag" in out
-    assert "172.29.41.18/24" in out
+    assert "172.16.16.18/24" in out
     assert "1000 Mbps" in out
 
 
@@ -132,7 +132,7 @@ def test_status_json_keys(lease, capsys):
     data = json.loads(capsys.readouterr().out)
     assert {"version", "mode", "link", "warnings"} <= set(data)
     assert data["mode"] == "uttag"
-    assert data["ipv4"] == ["172.29.41.18/24"]
+    assert data["ipv4"] == ["172.16.16.18/24"]
     assert data["link"]["carrier"] is True and data["link"]["speed_mbps"] == 1000
     assert isinstance(data["warnings"], list)
 

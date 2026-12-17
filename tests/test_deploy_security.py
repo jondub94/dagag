@@ -12,12 +12,12 @@ def _active(text: str) -> list[str]:
     return [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.strip().startswith("#")]
 
 
-def test_nftables_drop_policy_and_8080_only_from_link_local():
+def test_nftables_drop_policy_and_8080_open_for_lan_mode():
     lines = _active((DEPLOY / "nftables.conf").read_text())
     assert any("hook input" in ln and "policy drop" in ln for ln in lines)
     rules_8080 = [ln for ln in lines if "dport 8080" in ln]
-    assert rules_8080, "ingen regel för port 8080"
-    assert all("ip saddr 169.254.0.0/16" in ln for ln in rules_8080)
+    # nätverksläget: appen släpper bara in öppna sidor och inloggade (tests/test_lan_web.py)
+    assert rules_8080 == ["tcp dport 8080 accept"]
 
 
 def test_nftables_allows_contract_ports():

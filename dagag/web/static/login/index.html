@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D.A.G.A.G. logga in</title>
+<style>
+@font-face{font-family:"VT323";src:url("/pc/static/vt323.woff2") format("woff2");font-display:swap;size-adjust:120%}
+:root{--bg:#020c04;--panel:#071a0b;--line:#155e22;--dim:#2bd146;--ink:#41ff5a;--hi:#b8ffc0;--bad:#ff6b5a;
+  --font:"VT323","Courier New",Consolas,monospace;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--dim);font:20px/1.3 var(--font);display:grid;place-items:center;min-height:100vh;padding:16px}
+main{width:min(420px,100%);border:1px solid var(--line);background:var(--panel);padding:20px 22px}
+h1{font:400 34px/1 var(--font);color:var(--ink);margin:0 0 4px;letter-spacing:.5px}
+.say{margin:0 0 16px}
+img{display:block;width:120px;height:90px;image-rendering:pixelated;margin:0 0 10px}
+label{display:block;margin:10px 0 2px;color:var(--ink)}
+input{width:100%;font:inherit;color:var(--hi);background:var(--bg);border:1px solid var(--line);padding:4px 8px;border-radius:2px}
+input:focus-visible,button:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+button{margin-top:16px;width:100%;font:inherit;color:var(--bg);background:var(--ink);border:0;padding:6px 10px;cursor:pointer;border-radius:2px}
+button:disabled{opacity:.6;cursor:wait}
+#msg{min-height:1.3em;margin:12px 0 0}
+#msg.bad{color:var(--bad)}
+.small{font-size:17px;margin:14px 0 0;opacity:.85}
+</style>
+</head>
+<body>
+<main>
+  <img src="/pc/static/img/dagag-thinking-still.png" alt="">
+  <h1>D.A.G.A.G.</h1>
+  <p class="say">Logga in för poseditorn och datorläget via nätverket.</p>
+  <form id="f" autocomplete="on">
+    <label for="u">Användare</label>
+    <input id="u" name="username" autocomplete="username" value="admin" required>
+    <label for="p">Lösenord</label>
+    <input id="p" name="password" type="password" autocomplete="current-password" required autofocus>
+    <button id="b" type="submit">LOGGA IN</button>
+  </form>
+  <p id="msg" role="status" aria-live="polite"></p>
+  <p class="small">Manualen, Mycel, G.Y.M., M.E.E.P. och U.P.L.I.N.K. kräver ingen inloggning. Med direktkabel behövs inget lösenord alls.</p>
+</main>
+<script>
+(function () {
+  "use strict";
+  var f = document.getElementById("f"), b = document.getElementById("b"), msg = document.getElementById("msg");
+  var MESSAGES = {
+    wrong: "Fel användare eller lösenord.",
+    rate: "För många försök. Vänta en minut och försök igen.",
+    off: "Inget lösenord är satt på Pin. Kör sudo dagag web password på Pin först.",
+    lan: "Datorläget är inte påslaget, eller Pin har ingen adress i nätverket."
+  };
+  function next() {
+    var n = new URLSearchParams(location.search).get("next") || "/pc";
+    // bara sökvägar på Pin själv, aldrig en annan webbplats
+    return /^\/(pc|poser)(\/[^\/\\]*)*$/.test(n) ? n : "/pc";
+  }
+  f.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    b.disabled = true;
+    msg.className = "";
+    msg.textContent = "Kontrollerar …";
+    fetch("/login", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {"Content-Type": "application/json", "X-Dagag": "1"},
+      body: JSON.stringify({user: document.getElementById("u").value, password: document.getElementById("p").value})
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) { return {ok: r.ok, j: j}; });
+    }).then(function (res) {
+      if (res.ok) { location.replace(next()); return; }
+      msg.className = "bad";
+      msg.textContent = MESSAGES[res.j.reason] || "Det gick inte att logga in.";
+      b.disabled = false;
+      document.getElementById("p").select();
+    }).catch(function () {
+      msg.className = "bad";
+      msg.textContent = "Pin svarar inte.";
+      b.disabled = false;
+    });
+  });
+})();
+</script>
+</body>
+</html>

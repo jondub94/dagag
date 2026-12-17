@@ -30,7 +30,7 @@ def test_addr_lease(load_fixture):
     r = ip.parse_addr(load_fixture("real/lease/ip_addr.out"))
     assert r["ok"] and r["ifname"] == "eth0" and r["operstate"] == "UP"
     assert r["mac"] == "00:00:5e:00:53:01"
-    assert r["ipv4"] == [{"address": "172.29.41.18", "prefixlen": 24, "link_local": False, "dynamic": True}]
+    assert r["ipv4"] == [{"address": "172.16.16.18", "prefixlen": 24, "link_local": False, "dynamic": True}]
     assert r["has_lease"] is True
     assert r["link_local_only"] is False
 
@@ -73,7 +73,7 @@ def test_addr_skips_invalid_entries():
 def test_routes_one(load_fixture):
     r = ip.parse_routes(load_fixture("real/lease/ip_route.out"))
     assert r["ok"]
-    assert r["default"] == {"gateway": "172.29.41.16", "dev": "eth0", "metric": 100, "protocol": "dhcp"}
+    assert r["default"] == {"gateway": "172.16.16.16", "dev": "eth0", "metric": 100, "protocol": "dhcp"}
     assert r["others"] == []
 
 
@@ -144,7 +144,7 @@ def test_dig_ok(load_fixture):
     assert r["ok"] and r["status"] == "NOERROR" and r["timeout"] is False
     assert r["answers"] == ["104.20.23.154", "172.66.147.243"]
     assert r["query_time_ms"] == 0
-    assert r["server"] == "172.29.41.16"
+    assert r["server"] == "172.16.16.16"
 
 
 def test_dig_timeout(load_fixture):
@@ -221,8 +221,8 @@ def test_lldp_hostile(load_fixture):
 
 def test_nmcli_dhcp4(load_fixture):
     r = nmcli.parse_dhcp4(load_fixture("real/lease/nmcli_dhcp4.out"))
-    assert r["ok"] and r["dhcp_server"] == "172.29.41.16" and r["lease_time_s"] == 80320
-    assert r["options"]["routers"] == "172.29.41.16"
+    assert r["ok"] and r["dhcp_server"] == "172.16.16.16" and r["lease_time_s"] == 80320
+    assert r["options"]["routers"] == "172.16.16.16"
     assert r["options"]["subnet_mask"] == "255.255.255.0"
     assert "expiry" not in r["options"]  # bara vitlistade alternativ
 

@@ -5,7 +5,7 @@ from dagag.web.app import create_app
 
 APIPA = {"ipv4": [{"address": "169.254.12.34", "prefixlen": 16, "link_local": True, "dynamic": False}],
          "has_lease": False, "link_local_only": True}
-LEASE = {"ipv4": [{"address": "172.29.41.5", "prefixlen": 24, "link_local": False, "dynamic": True}],
+LEASE = {"ipv4": [{"address": "172.16.16.5", "prefixlen": 24, "link_local": False, "dynamic": True}],
          "has_lease": True, "link_local_only": False}
 LINK = {"speed_mbps": 100, "duplex": "full"}
 
@@ -43,7 +43,7 @@ def test_no_address_means_not_ok():
 
 def test_client_outside_link_local_is_not_ok():
     c = make()
-    for addr in ("127.0.0.1", "172.29.41.9", "", None, "not-an-ip", "169.255.0.1"):
+    for addr in ("127.0.0.1", "172.16.16.9", "", None, "not-an-ip", "169.255.0.1"):
         assert not c.check(addr).ok
     assert c.check("169.254.0.1").ok
 

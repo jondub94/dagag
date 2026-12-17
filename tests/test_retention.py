@@ -54,7 +54,7 @@ def test_save_run_writes_row_files_and_last_run(conn, world, clock):
     assert run_id == 1 and r["run_id"] == 1
     row = conn.execute("SELECT * FROM runs WHERE id = 1").fetchone()
     assert row["type"] == "network" and row["trigger"] == "cli" and row["overall"] == "OK"
-    assert row["ip"] == "172.29.41.18" and row["gateway"] == "172.29.41.16" and row["dhcp_server"] == "172.29.41.16"
+    assert row["ip"] == "172.16.16.18" and row["gateway"] == "172.16.16.16" and row["dhcp_server"] == "172.16.16.16"
     assert row["clock_synced"] == 0 and row["boot_id"] == "00000000-0000-0000-0000-000000000000"
     assert row["started_at"] == "2026-11-19T14:00:00+01:00"
     assert json.loads(row["result_json"])["run_id"] == 1

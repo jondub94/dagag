@@ -12,7 +12,7 @@ Version 2.1 granskades av tre oberoende granskare (säkerhet, plattform, spec/te
 
 **Namnregel:** "DUBAR" och "Dagag"/"DAGAG" får aldrig stå ensamma i text som användare ser (webbsidor, startfilernas utskrifter, CLI-utskrifter, rapporthuvuden, hjälptext). Skriv "D.U.B.A.R." eller "Diagnostic Utility Before Admin Resolution" respektive "D.A.G.A.G." eller "Diagnostic And General Administration Grid"; fullt namn första gången på en skärm och i titlar/rapporthuvuden, förkortningen med punkter i övrigt. Gäller inte identifierare, filnamn och sökvägar, HTTP-huvuden, JSON-nycklar/-värden (t.ex. `"tool": "DUBAR"`) eller kommandon användaren skriver.
 
-**Manualregel:** varje ändring av programmet som påverkar hur Pin används (kommandon, adresser, flöden, kortkommandon, installation) ska också föras in i användarmanualen: källan är `docs/manual/build.py`. Bygg om manualen och publicera den på samma ställen som förut (`dagag/web/static/manual/index.html`, som Pin visar på `/manual`). Ingen ändring behövs om inget synligt för användaren ändrats.
+**Manualregel:** varje ändring av programmet som påverkar hur Pin används (kommandon, adresser, flöden, kortkommandon, installation) ska också föras in i användarmanualen: källan är `docs/manual/build.py`. Bygg om manualen och publicera den på samma ställen som förut (manual-artefakten, en egen kopia och `dagag/web/static/manual/index.html`, som Pin visar på `/manual`). Ingen ändring behövs om inget synligt för användaren ändrats.
 
 Du är implementationsagent för Dagag. Målplattform: Raspberry Pi 2 Model B v1.1 (4× Cortex-A7 900 MHz, ARMv7/armhf, 1 GB RAM, 100 Mbps Ethernet `eth0` via USB-chippet smsc95xx, inget wifi, ingen RTC), 32 GB A1 microSD, **Raspberry Pi OS Lite 32-bit (Trixie, Debian 13)**.
 
@@ -665,7 +665,7 @@ Andra stickor monteras aldrig.
 
 ### 12b.1 Idén
 
-Teknikern drar en kabel från Dagag direkt till datorn som strular. Dagag analyserar inte datorn själv: det kan bara ett program som körs på datorn. Därför delar Dagag ut **DUBAR** (ett befintligt, läs-only analysverktyg för Windows, macOS och Linux), låter användaren välja symptom i en DUBAR-liknande vy, tar emot DUBAR:s `results.json` och visar rapporten med lösningsförslag i datorns webbläsare, i DUBAR-demons stil med Dagag som maskot.
+Teknikern drar en kabel från Dagag direkt till datorn som strular. Dagag analyserar inte datorn själv: det kan bara ett program som körs på datorn. Därför delar Dagag ut **DUBAR** (Jonathans befintliga, läs-only analysverktyg för Windows, macOS och Linux), låter användaren välja symptom i en DUBAR-liknande vy, tar emot DUBAR:s `results.json` och visar rapporten med lösningsförslag i datorns webbläsare, i DUBAR-demons stil med Dagag som maskot.
 
 ### 12b.2 När datorläget gäller
 

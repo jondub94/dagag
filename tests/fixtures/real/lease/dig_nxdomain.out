@@ -9,7 +9,7 @@
 ;finns-inte.dagag-test.invalid.	IN	A
 
 ;; Query time: 0 msec
-;; SERVER: 172.29.41.16#53(172.29.41.16) (UDP)
+;; SERVER: 172.16.16.16#53(172.16.16.16) (UDP)
 ;; WHEN: Fri Nov 27 12:07:15 CET 2026
 ;; MSG SIZE  rcvd: 47
 

@@ -21,7 +21,7 @@ def build(**changes):
     base = {n: ("PASS", None, None) for n in SEQ}
     base["switch_port"] = ("SKIP", None, "no_data")
     base.update(changes)
-    metrics = {"gateway": {"gateway": "172.29.41.16"}, "dns_config": {"servers": ["172.29.41.16"]},
+    metrics = {"gateway": {"gateway": "172.16.16.16"}, "dns_config": {"servers": ["172.16.16.16"]},
                "dns_lookup": {"name": "example.com"}, "external_tcp": {"target": "1.1.1.1:443"}}
     out = []
     for n in SEQ:
@@ -139,7 +139,7 @@ def test_combo_dns_fail_and_tcp_pass_points_to_dns():
     s = summary.summarize(build(dns_lookup=("FAIL", "timeout")))
     assert s["conclusion"] == "DNS-uppslag misslyckas trots att internet nås via TCP."
     assert s["recommended_actions"][0] == "Kör: dagag diagnose dns"
-    assert "Kontrollera DNS-servern som DHCP delar ut (172.29.41.16)" in s["recommended_actions"]
+    assert "Kontrollera DNS-servern som DHCP delar ut (172.16.16.16)" in s["recommended_actions"]
 
 
 def test_dns_fail_with_tcp_fail_does_not_claim_internet_works():
@@ -162,7 +162,7 @@ def test_gateway_ping_no_icmp_detail_is_set_by_the_test_itself(world, clock):
     from tests.fakes import ping_result
     from dagag.diagnostics import runner
 
-    world.pings["172.29.41.16"] = lambda: ping_result("real/lease/ping_noreply.out")
+    world.pings["172.16.16.16"] = lambda: ping_result("real/lease/ping_noreply.out")
     r = runner.run(None, clock, clock.sleep, settings=S)
     gp = next(t for t in r["tests"] if t["name"] == "gateway_ping")
     assert gp["detail"] == "gateway svarar inte på ping, men internet nås"

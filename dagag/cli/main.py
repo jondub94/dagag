@@ -69,6 +69,9 @@ def build_parser() -> _Parser:
     w = sub.add_parser("web", parents=[g], help="webbservern (datorläget)")
     wsub = w.add_subparsers(dest="web_command", parser_class=_Parser)
     wsub.add_parser("serve", parents=[g], help="starta webbservern (värd/port från DAGAG_BIND_HOST/DAGAG_BIND_PORT)")
+    wp = wsub.add_parser("password", parents=[g],
+                         help="sätt lösenordet för poseditorn och datorläget via nätverket (kör med sudo)")
+    wp.add_argument("--user", default=None, help="användarnamn (standard: behåll, annars admin)")
 
     f = sub.add_parser("field", parents=[g], help="fältläget (bevakar kabeln, visar status på lampan)")
     fsub = f.add_subparsers(dest="field_command", parser_class=_Parser)
@@ -305,6 +308,8 @@ Kommandon:
                                     radera körningar, rapporter och loggar
   dagag web serve                   webbservern för datorläget (värd/port från DAGAG_BIND_HOST/_PORT,
                                     standard 0.0.0.0:8080); kräver pip install flask waitress
+  sudo dagag web password [--user namn]
+                                    lösenord för poseditorn och datorläget när Pin sitter i ett nätverk
   dagag field watch                 fältläget: bevakar kabeln, kör diagnosen själv och visar status på ACT-lampan
                                     och en valfri micro:bit (används av systemd, `dagag-field.service`)
   dagag settings get [nyckel]       visa inställningar
@@ -324,8 +329,10 @@ Exitkoder: 0 OK, 1 fel hittade, 2 varningar, 3 användningsfel/konfigfel.
 def cmd_web(args) -> int:
     from dagag import config
 
+    if args.web_command == "password":
+        return _web_password(args)
     if args.web_command != "serve":
-        return _err(args, "använd: dagag web serve")
+        return _err(args, "använd: dagag web serve | dagag web password")
     try:
         host, port = config.bind_config()
     except config.ConfigError as exc:
@@ -335,6 +342,40 @@ def cmd_web(args) -> int:
     except ImportError as exc:  # flask/waitress ligger i extras `web`
         return _err(args, f"webben kräver flask och waitress ({exc}); installera med: pip install flask waitress")
     server.serve(host, port)
+    return EXIT_OK
+
+
+def _web_password(args, prompt=None, env_file: str | None = None) -> int:
+    """Frågar efter lösenordet två gånger och skriver scrypt-hashen till dagag.env."""
+    import getpass
+    import os
+
+    from dagag.web import auth
+
+    path = env_file or os.environ.get("DAGAG_ENV_FILE") or auth.ENV_FILE
+    ask = prompt or getpass.getpass
+    first = ask("Nytt lösenord: ")
+    if len(first) < auth.MIN_PASSWORD_LEN:
+        return _err(args, f"lösenordet måste ha minst {auth.MIN_PASSWORD_LEN} tecken")
+    if ask("Samma lösenord igen: ") != first:
+        return _err(args, "lösenorden var inte lika")
+    values = {"DAGAG_ADMIN_PASSWORD_HASH": auth.hash_password(first)}
+    if args.user:
+        user = args.user.strip()
+        if not user or not user.replace("-", "").replace("_", "").isalnum():
+            return _err(args, "användarnamnet får bara ha bokstäver, siffror, - och _")
+        values["DAGAG_ADMIN_USER"] = user
+    try:
+        auth.set_env_values(path, values)
+    except PermissionError:
+        return _err(args, f"kan inte skriva {path}; kör med sudo")
+    except (OSError, ValueError) as exc:
+        return _err(args, f"kunde inte spara lösenordet: {exc}")
+    if args.json:
+        print(json.dumps({"ok": True, "env_file": path}, ensure_ascii=False))
+    else:
+        print(f"Lösenordet är sparat i {path}.")
+        print("Starta om webben så att det börjar gälla: sudo systemctl restart dagag-web")
     return EXIT_OK
 
 

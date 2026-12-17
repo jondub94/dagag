@@ -27,3 +27,21 @@ def on_result(overall: str) -> None:
     mode = _MODE_FOR_OVERALL.get(overall)
     if mode:
         override.write(mode)
+
+
+ACTIVITY_TTL_S = 15.0  # sidan skickar en puls var 5:e s; slutar den gå tillbaka lampan och micro:biten av sig själva
+
+
+ACTIVITY_MODES = ("game", "gym", "music")
+
+
+def on_activity(mode: str) -> bool:
+    """mode: `game` (någon spelar Mycel), `gym` (ett G.Y.M.-pass pågår) eller `music` (M.E.E.P. är öppet och spelar
+    på micro:biten). Visas på LED och micro:bit en kort stund och förnyas av varje puls. Datorlägets läge (gäller
+    tills kabeln dras) skrivs aldrig över. Returnerar om det visas."""
+    if mode not in ACTIVITY_MODES:
+        raise ValueError(mode)
+    current = override.read()
+    if current is not None and current["mode"] not in ACTIVITY_MODES and current["until"] is None:
+        return False
+    return override.write(mode, override.now() + ACTIVITY_TTL_S)

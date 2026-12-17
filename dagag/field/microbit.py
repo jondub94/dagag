@@ -44,6 +44,9 @@ MB_STATE = {
     "export_done": "exportdone",
     "export_failed": "exportfail",
     "pc_waiting": "pcwait",
+    "game": "game",
+    "gym": "gym",
+    "music": "music",
 }
 _RESULT_STATES = ("ok", "degraded", "failed")
 # Rotorsak (testnamn) -> kort ord som micro:biten rullar. Okända namn visas versalt som de är.
@@ -171,6 +174,12 @@ class MicrobitLink:
         t = ascii_text(text)
         if t:
             self._queue(f"T:{t}")
+
+    def send_note(self, hz: int) -> None:
+        """M.E.E.P.: spela en ton (hz), 0 = tyst. micro:biten spelar bara i musikläget (S:music)."""
+        if isinstance(hz, bool) or not isinstance(hz, int) or hz < 0:
+            return
+        self._queue(f"N:{min(hz, 20000)}")
 
     def resend_last_result(self) -> None:
         if self._last_result:

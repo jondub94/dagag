@@ -421,8 +421,8 @@ kontakten igen inom några sekunder. **Så länge `dagag-field` körs äger den 
 
 **Testlista:**
 
-- [ ] Dra ut kabeln: lampan går till en kort puls var tredje sekund (`no_link`), micro:biten visar droppen som andas.
-- [ ] Koppla in kabeln i ett vanligt vägguttag: ringar på vattnet i någon sekund, sedan snurran/hjärtslaget medan testerna går
+- [ ] Dra ut kabeln: lampan går till en kort puls var tredje sekund (`no_link`), micro:biten visar den ledsna gubben som andas.
+- [ ] Koppla in kabeln i ett vanligt vägguttag: vågen i någon sekund, sedan ringarna på vattnet medan testerna går
       (upp till en minut, test 9 tar längst), sedan resultatet: fast sken = OK, 1 s på/1 s av = DEGRADED, snabbt blink = FAILED.
       `sudo -u dagag dagag runs list` visar en körning med trigger `field`.
 - [ ] Knapp A på micro:biten gör en ny diagnos (bara när kabeln sitter i och ingen diagnos pågår). `sudo -u dagag dagag diagnose network`
@@ -494,7 +494,7 @@ Verifiera att reglerna överlever omstart: `sudo reboot`, logga in igen och kör
 
 Noteringar:
 
-- Port 8080 är öppen **bara från 169.254.0.0/16** (datorläget över direktkabel). När admin-dashboarden slås på i steg 5 måste du lägga till en regel för vanliga nät i `/etc/nftables.conf` (se kommentaren i filen), kontrollera med `nft -c -f` och köra `sudo systemctl restart nftables`.
+- Port 8080 är öppen från alla nät. Appen avgör själv vad som svarar: med direktkabel allt, i ett vanligt nät bara manualen, Mycel och G.Y.M., och poseditorn och datorläget efter inloggning (lösenordet sätts med `sudo dagag web password`). Vill du stänga nätverksläget helt: lägg till `ip saddr 169.254.0.0/16` före `accept` i 8080-regeln i `/etc/nftables.conf`, kontrollera med `nft -c -f` och kör `sudo systemctl restart nftables`.
 - LLDP/CDP är lager 2 och påverkas inte av brandväggen.
 - Gör ändringar i `deploy/nftables.conf` i repot och installera om med första kommandot ovan. Redigera inte bara `/etc/nftables.conf` på lådan.
 

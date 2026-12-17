@@ -15,7 +15,7 @@ from dagag.parsers import dig, ip, lldp, nmcli, ping, resolv
 from tests.fakes import failed, ok
 
 REAL = Path(__file__).resolve().parent / "fixtures" / "real" / "lease"
-GATEWAY = "172.29.41.16"
+GATEWAY = "172.16.16.16"
 
 
 def real(name: str) -> str:
@@ -33,7 +33,7 @@ def test_real_ip_addr():
     r = ip.parse_addr(real("ip_addr.out"))
     assert r["ok"] and r["ifname"] == "eth0" and r["operstate"] == "UP"
     assert r["mac"] == "00:00:5e:00:53:01"
-    assert r["ipv4"] == [{"address": "172.29.41.18", "prefixlen": 24, "link_local": False, "dynamic": True}]
+    assert r["ipv4"] == [{"address": "172.16.16.18", "prefixlen": 24, "link_local": False, "dynamic": True}]
     assert r["has_lease"] is True and r["link_local_only"] is False
 
 
@@ -41,7 +41,7 @@ def test_real_ip_route():
     r = ip.parse_routes(real("ip_route.out"))
     assert r["ok"]
     assert r["default"] == {"gateway": GATEWAY, "dev": "eth0", "metric": 100, "protocol": "dhcp"}
-    assert r["others"] == []  # 172.29.41.0/24 är ingen default route
+    assert r["others"] == []  # 172.16.16.0/24 är ingen default route
     assert ip.parse_routes(real("ip_route.out"), interface="wlan0")["default"] is None
 
 
@@ -98,7 +98,7 @@ def test_real_nmcli_dhcp4():
     assert r["ok"] and r["dhcp_server"] == GATEWAY and r["lease_time_s"] == 80320
     assert r["options"] == {
         "dhcp_lease_time": "80320", "dhcp_server_identifier": GATEWAY, "domain_name_servers": GATEWAY,
-        "ip_address": "172.29.41.18", "routers": GATEWAY, "subnet_mask": "255.255.255.0",
+        "ip_address": "172.16.16.18", "routers": GATEWAY, "subnet_mask": "255.255.255.0",
     }
 
 
@@ -167,10 +167,10 @@ def test_runner_with_all_real_lease_output_is_ok(world, clock):
     r = go(clock)
     assert r["summary"]["overall"] == "OK" and r["summary"]["root_cause"] is None
     assert [t["status"] for t in r["tests"]] == ["PASS"] * 9
-    assert r["network"] == {"ip": "172.29.41.18", "gateway": GATEWAY, "dhcp_server": GATEWAY, "dns": [GATEWAY]}
+    assert r["network"] == {"ip": "172.16.16.18", "gateway": GATEWAY, "dhcp_server": GATEWAY, "dns": [GATEWAY]}
     t = by_name(r)
     assert t["link"]["detail"] == "eth0 uppe, 100 Mbps full duplex"
-    assert t["dhcp"]["detail"] == f"172.29.41.18/24 från {GATEWAY}"
+    assert t["dhcp"]["detail"] == f"172.16.16.18/24 från {GATEWAY}"
     assert t["switch_port"]["metrics"]["switch_name"] == "TEST-PC"
     assert t["switch_port"]["detail"].startswith("TEST-PC 00:00:5e:00:53:02")
 

@@ -3,7 +3,7 @@ D.A.G.A.G. DIAGNOSRAPPORT
 Körning:        #000123
 Tid:            2026-11-19 14:32:11 (klocka ej synkad)
 Verktyg:        Diagnostic And General Administration Grid (D.A.G.A.G.) v0.1.0
-Host:           dagag (172.29.41.18, MAC 00:00:5e:00:53:01)
+Host:           dagag (172.16.16.18, MAC 00:00:5e:00:53:01)
 Interface:      eth0
 Diagnostyp:     network
 Övergripande:   FAILED
@@ -11,9 +11,9 @@ Diagnostyp:     network
 TESTER
 ------
 [PASS] Länk: eth0 uppe, 100 Mbps full duplex
-[PASS] DHCP: 172.29.41.18/24 från 172.29.41.16
-[PASS] Gateway: 172.29.41.16
-[PASS] DNS-servrar: 172.29.41.16
+[PASS] DHCP: 172.16.16.18/24 från 172.16.16.16
+[PASS] Gateway: 172.16.16.16
+[PASS] DNS-servrar: 172.16.16.16
 [FAIL] DNS-uppslag example.com: timeout efter 3000 ms
 [PASS] TCP 1.1.1.1:443: ansluten på 14 ms
 [WARN] Ping 1.1.1.1: inget svar (ICMP kan vara blockerat)
@@ -22,9 +22,9 @@ TESTER
 
 NÄTVERK
 -------
-DHCP-server:  172.29.41.16
-Gateway:      172.29.41.16
-DNS:          172.29.41.16
+DHCP-server:  172.16.16.16
+Gateway:      172.16.16.16
+DNS:          172.16.16.16
 
 SWITCHPORT
 ----------
@@ -39,7 +39,7 @@ DNS-uppslag misslyckas trots att internet nås via TCP.
 REKOMMENDERADE ÅTGÄRDER
 -----------------------
 1. Kör: dagag diagnose dns
-2. Kontrollera DNS-servern som DHCP delar ut (172.29.41.16)
+2. Kontrollera DNS-servern som DHCP delar ut (172.16.16.16)
 
 TEKNIKERANTECKNINGAR
 --------------------

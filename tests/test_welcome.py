@@ -57,6 +57,17 @@ def test_full_data_line_and_ip_hint(capsys, monkeypatch, dagag_env):
     assert all(len(line) <= 80 for line in out.splitlines())
 
 
+def test_lan_ip_shows_open_pages_and_login(capsys, monkeypatch, dagag_env):
+    dagag_env.make_iface("eth0", carrier="1", speed="100", duplex="full", operstate="up")
+    fake_ip(monkeypatch, stdout=IP_JSON.replace("169.254.100.27", "192.168.1.42"))
+    out = welcome_out(capsys)
+    assert "eller http://192.168.1.42" not in out
+    assert "http://192.168.1.42:8080/\n" in out and "/manual /spel /gym /meep /uplink" in out
+    assert "http://192.168.1.42:8080/login" in out
+    assert "sudo dagag web password" in out
+    assert all(len(line) <= 80 for line in out.splitlines())
+
+
 def test_no_eth0_no_db_no_ip(capsys, monkeypatch):
     fake_ip(monkeypatch, ok=False)
     out = welcome_out(capsys)

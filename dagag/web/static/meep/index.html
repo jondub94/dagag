@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>M.E.E.P.</title>
+<style>
+:root{
+  --g:#33ff66; --g-dim:#1f9940; --g-dark:#0b3a1a; --bg:#020a04; --amber:#ffb833;
+  --gi:1;
+  --glow:0 0 calc(1px + 1.5px*var(--gi)) rgba(51,255,102,calc(.45*var(--gi))),0 0 calc(4px*var(--gi)) rgba(51,255,102,calc(.6*var(--gi))),0 0 calc(10px*var(--gi)) rgba(51,255,102,calc(.4*var(--gi))),0 0 calc(22px*var(--gi)) rgba(51,255,102,calc(.22*var(--gi)));
+  --red:#ff3344; --red-glow:0 0 calc(1px + 1.5px*var(--gi)) rgba(255,51,68,calc(.45*var(--gi))),0 0 calc(4px*var(--gi)) rgba(255,51,68,calc(.6*var(--gi))),0 0 calc(10px*var(--gi)) rgba(255,51,68,calc(.4*var(--gi))),0 0 calc(22px*var(--gi)) rgba(255,51,68,calc(.22*var(--gi)));
+  --amber-glow:0 0 calc(1px + 1.5px*var(--gi)) rgba(255,184,51,calc(.45*var(--gi))),0 0 calc(4px*var(--gi)) rgba(255,184,51,calc(.6*var(--gi))),0 0 calc(10px*var(--gi)) rgba(255,184,51,calc(.4*var(--gi))),0 0 calc(22px*var(--gi)) rgba(255,184,51,calc(.22*var(--gi)));
+  --edge:0 0 calc(4px*var(--gi)) rgba(51,255,102,calc(.45*var(--gi))),0 0 calc(12px*var(--gi)) rgba(51,255,102,calc(.22*var(--gi))),inset 0 0 calc(6px*var(--gi)) rgba(51,255,102,calc(.12*var(--gi)));
+}
+*{box-sizing:border-box}
+html{-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:#000;color:var(--g);
+  font-family:"Courier New",Consolas,monospace;-webkit-text-size-adjust:100%}
+body{display:flex;justify-content:center;padding:10px;overscroll-behavior:none}
+::selection{background:var(--g);color:#000;text-shadow:none}
+.bezel{width:100%;max-width:920px;overflow:hidden;background:#101410;border-radius:28px;padding:14px;
+  box-shadow:inset 0 0 0 2px #2a322a,inset 0 0 30px #000,0 0 calc(40px*var(--gi)) rgba(51,255,102,calc(.08*var(--gi)))}
+.screen{position:relative;background:var(--bg);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;gap:14px;
+  min-height:calc(100vh - 56px);min-height:calc(100dvh - 56px);padding:14px 14px 16px;text-shadow:var(--glow);
+  box-shadow:inset 0 0 60px rgba(0,0,0,.9),inset 0 0 4px var(--g-dim);animation:flicker 4s infinite;user-select:none;-webkit-user-select:none}
+.screen::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:50;
+  background:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0,rgba(0,0,0,0) 2px,rgba(0,0,0,.28) 3px,rgba(0,0,0,0) 4px)}
+.screen::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:51;
+  background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.75) 100%)}
+@keyframes flicker{0%,100%{opacity:1}47%{opacity:.985}50%{opacity:.95}53%{opacity:.99}78%{opacity:.975}}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .screen,.cursor,.blink{animation:none!important}
+}
+.hidden{display:none!important}
+.lbl{font-size:.72rem;text-transform:uppercase;letter-spacing:.14em;color:var(--g-dim)}
+button{font:inherit;color:var(--g);text-shadow:inherit;background:#000;border:2px solid var(--g);padding:8px 12px;min-height:40px;
+  cursor:pointer;text-transform:uppercase;letter-spacing:.1em;font-size:.8rem;border-radius:0;box-shadow:var(--edge);touch-action:manipulation}
+button:hover,button:focus-visible{background:var(--g);color:#000;text-shadow:none;outline:none}
+button:disabled{border-color:var(--g-dark);color:var(--g-dark);box-shadow:none;text-shadow:none;cursor:not-allowed;background:#000}
+.cursor{display:inline-block;width:.6em;height:1em;background:var(--g);vertical-align:-2px;margin-left:6px;animation:blink 1s steps(1) infinite}
+.logo .cursor{animation-duration:2.4s}
+.red{color:var(--red);text-shadow:var(--red-glow)}
+.amber{color:var(--amber);text-shadow:var(--amber-glow)}
+.hud{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 12px;font-size:.95rem;letter-spacing:.1em;text-transform:uppercase}
+.hud b{font-weight:normal}
+.brand{display:flex;flex-direction:column;gap:3px;min-width:0}
+.sub{font-size:.65rem;letter-spacing:.14em;color:var(--g-dim);text-shadow:none;overflow-wrap:anywhere}
+h1.logo{font-size:clamp(1.1rem,5vw,1.6rem);letter-spacing:.22em;margin:0;text-transform:uppercase}
+#link.off{color:var(--red);text-shadow:var(--red-glow)}
+.notice{border:2px solid var(--amber);color:var(--amber);text-shadow:var(--amber-glow);padding:8px 10px;text-align:center;
+  font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;box-shadow:0 0 6px rgba(255,184,51,.35)}
+.readout{border:2px solid var(--g);background:rgba(51,255,102,.03);box-shadow:var(--edge);text-align:center;padding:12px 10px}
+.note{font-size:clamp(2.8rem,15vw,5.5rem);letter-spacing:.12em;line-height:1.05;min-height:1.05em}
+.note.idle{color:var(--g-dark);text-shadow:none}
+.freq{font-size:clamp(.9rem,4vw,1.3rem);letter-spacing:.2em;color:var(--g-dim);text-transform:uppercase;min-height:1.3em}
+/* --- piano --- */
+.piano{position:relative;height:clamp(170px,36vw,290px);touch-action:none}
+.key{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;
+  text-transform:uppercase;cursor:pointer;touch-action:none;transition:none}
+.key .n{font-size:clamp(.6rem,2.3vw,1rem);letter-spacing:.06em}
+.key .k{font-size:clamp(.65rem,2.6vw,1.15rem);letter-spacing:.06em;color:var(--g);border:1px solid var(--g-dim);min-width:1.7em;text-align:center;padding:1px 3px}
+.key .n{color:var(--g-dim)}
+.key.w{top:0;height:100%;width:calc(12.5% - 4px);border:2px solid var(--g);background:rgba(51,255,102,.04);box-shadow:var(--edge);padding-bottom:10px;z-index:1}
+.key.b{top:0;height:60%;width:7.5%;border:2px solid var(--g);background:#000;z-index:2;padding-bottom:6px;
+  box-shadow:var(--edge),0 4px 10px rgba(0,0,0,.95)}
+.key.on{background:var(--g);color:#000;text-shadow:none;
+  box-shadow:0 0 8px var(--g),0 0 22px rgba(51,255,102,.7),0 0 46px rgba(51,255,102,.4),inset 0 0 12px rgba(255,255,255,.3)}
+.key.on .n,.key.on .k{color:#000;border-color:#000}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.row button{flex:1 1 150px}
+.log{border:2px solid var(--g-dim);background:rgba(51,255,102,.03);box-shadow:var(--edge);padding:6px 10px;height:calc(6*1.35em + 28px);
+  overflow:hidden;font-size:.75rem;line-height:1.35;letter-spacing:.06em;display:flex;flex-direction:column;justify-content:flex-end}
+.log .t{margin:0 0 2px;color:var(--g-dim)}
+.log div.err{color:var(--red);text-shadow:var(--red-glow)}
+.hint{margin-top:auto;text-align:center;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--g-dim)}
+.overlay{position:absolute;inset:0;z-index:20;background:rgba(2,10,4,.96);display:flex;flex-direction:column;gap:10px;padding:14px;overflow:auto}
+.overlay h2{margin:0;font-size:1.1rem;letter-spacing:.2em;text-transform:uppercase}
+.overlay ol{margin:0;padding-left:1.6em;font-size:.82rem;line-height:1.5;letter-spacing:.05em;text-transform:uppercase}
+.overlay li{margin-bottom:6px}
+.overlay pre{flex:1 1 160px;min-height:120px;margin:0;overflow:auto;border:2px solid var(--g-dim);background:#000;padding:8px 10px;
+  font:inherit;font-size:.72rem;line-height:1.4;color:var(--g);text-shadow:none;user-select:text;-webkit-user-select:text;box-shadow:var(--edge)}
+.overlay pre::-webkit-scrollbar{width:10px;height:10px}
+.overlay pre::-webkit-scrollbar-track{background:#000}
+.overlay pre::-webkit-scrollbar-thumb{background:var(--g-dim);border:1px solid var(--g)}
+.overlay pre{scrollbar-color:var(--g-dim) #000}
+@media (max-width:520px){.screen{padding:12px 10px 14px}.bezel{padding:8px;border-radius:20px}body{padding:4px}.key.w{width:calc(12.5% - 2px)}}
+</style>
+</head>
+<body>
+<div class="bezel"><div class="screen">
+
+  <div class="hud">
+    <div class="brand"><h1 class="logo">M.E.E.P.<span class="cursor"></span></h1><span class="sub">(micro:bit Emitting Electronic Piano)</span></div>
+    <span><span class="lbl">LINK:</span> <b id="link" class="off">OFFLINE</b></span>
+    <span><span class="lbl">OCTAVE</span> <b id="oct">4</b></span>
+  </div>
+
+  <div class="notice hidden" id="nosupport">WEB SERIAL NOT SUPPORTED — OPEN IN CHROME OR EDGE</div>
+
+  <div class="readout">
+    <div class="note idle" id="note">---</div>
+    <div class="freq" id="freq">&nbsp;</div>
+  </div>
+
+  <div class="piano" id="piano"></div>
+
+  <div class="row">
+    <button id="btn-conn" type="button" tabindex="-1">CONNECT MICRO:BIT</button>
+    <button id="btn-snd" type="button" tabindex="-1">LOCAL SOUND: ON</button>
+    <button id="btn-help" type="button" tabindex="-1">HELP</button>
+  </div>
+
+  <div>
+    <div class="lbl" style="margin-bottom:4px">TX LOG</div>
+    <div class="log" id="log"></div>
+  </div>
+
+  <div class="hint">A–K PLAY · W E T Y U SHARPS · Z/X OCTAVE</div>
+
+  <div class="overlay hidden" id="help">
+    <h2>HELP // MICRO:BIT SETUP</h2>
+    <ol>
+      <li>Open makecode.microbit.org, start a new project, switch to JavaScript, paste the code below, and download it to the micro:bit.</li>
+      <li>Open this page in Chrome or Edge, press CONNECT MICRO:BIT and choose the micro:bit.</li>
+      <li>Play with A–K, and W E T Y U for sharps. Z / X change octave.</li>
+    </ol>
+    <pre id="code"></pre>
+    <div class="row">
+      <button id="btn-copy" type="button" tabindex="-1">COPY CODE</button>
+      <button id="btn-close" type="button" tabindex="-1">CLOSE</button>
+    </div>
+  </div>
+</div></div>
+
+<script>
+"use strict";
+const MB_CODE = "serial.redirectToUSB()\nserial.setBaudRate(BaudRate.BaudRate115200)\nbasic.showIcon(IconNames.EighthNote)\nserial.onDataReceived(serial.delimiters(Delimiters.NewLine), function () {\n    let line = serial.readUntil(serial.delimiters(Delimiters.NewLine)).trim()\n    if (line.charAt(0) == \"T\") {\n        let f = parseInt(line.substr(2))\n        if (f > 0) {\n            music.ringTone(f)\n            led.plotBrightness(2, 4, 255)\n        }\n    } else if (line == \"S\") {\n        music.stopAllSounds()\n        led.unplot(2, 4)\n    }\n})\n";
+
+/* ---------- notes ---------- */
+const NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B','C'];
+// semitone offset from octave C, type, white-slot (for position), computer key
+const KEYS = [
+  {s:0, t:'w', pos:0, code:'KeyA', ch:'A'}, {s:1, t:'b', pos:1, code:'KeyW', ch:'W'},
+  {s:2, t:'w', pos:1, code:'KeyS', ch:'S'}, {s:3, t:'b', pos:2, code:'KeyE', ch:'E'},
+  {s:4, t:'w', pos:2, code:'KeyD', ch:'D'}, {s:5, t:'w', pos:3, code:'KeyF', ch:'F'},
+  {s:6, t:'b', pos:4, code:'KeyT', ch:'T'}, {s:7, t:'w', pos:4, code:'KeyG', ch:'G'},
+  {s:8, t:'b', pos:5, code:'KeyY', ch:'Y'}, {s:9, t:'w', pos:5, code:'KeyH', ch:'H'},
+  {s:10,t:'b', pos:6, code:'KeyU', ch:'U'}, {s:11,t:'w', pos:6, code:'KeyJ', ch:'J'},
+  {s:12,t:'w', pos:7, code:'KeyK', ch:'K'}
+];
+const BY_CODE = {}; KEYS.forEach(k => BY_CODE[k.code] = k);
+const OCT_MIN = 2, OCT_MAX = 6;
+let octave = 4;
+const $ = id => document.getElementById(id);
+const noteName = (oct, s) => NAMES[s] + (oct + (s === 12 ? 1 : 0));
+const midiOf = (oct, s) => 12 * (oct + 1) + s;
+const freqOf = midi => 440 * Math.pow(2, (midi - 69) / 12);
+
+/* ---------- build piano ---------- */
+const piano = $('piano');
+KEYS.forEach(k => {
+  const el = document.createElement('div');
+  el.className = 'key ' + k.t;
+  el.innerHTML = '<span class="n"></span><span class="k">' + k.ch + '</span>';
+  if (k.t === 'w') el.style.left = 'calc(' + (k.pos * 12.5) + '% + 2px)';
+  else el.style.left = 'calc(' + (k.pos * 12.5) + '% - 3.75%)';
+  k.el = el; k.nEl = el.firstChild;
+  piano.appendChild(el);
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (el.hasPointerCapture && el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+    ensureAudio(); press('p' + e.pointerId, k);
+  });
+  const rel = e => release('p' + e.pointerId);
+  el.addEventListener('pointerup', rel);
+  el.addEventListener('pointercancel', rel);
+  el.addEventListener('pointerleave', rel);
+});
+function updateLabels() {
+  KEYS.forEach(k => k.nEl.textContent = noteName(octave, k.s));
+  $('oct').textContent = octave;
+}
+
+/* ---------- held-note stack (monophonic) ---------- */
+let held = [];            // {src, key, midi}
+let current = null;       // midi currently sounding or null
+function press(src, key) {
+  if (held.some(h => h.src === src)) return;
+  held.push({src, key, midi: midiOf(octave, key.s)});
+  refresh();
+}
+function release(src) {
+  const i = held.findIndex(h => h.src === src);
+  if (i < 0) return;
+  held.splice(i, 1);
+  refresh();
+}
+function releaseAll() { held = []; refresh(); }
+function refresh() {
+  KEYS.forEach(k => k.el.classList.toggle('on', held.some(h => h.key === k)));
+  const top = held.length ? held[held.length - 1] : null;
+  const m = top ? top.midi : null;
+  const noteEl = $('note'), fEl = $('freq');
+  if (m === null) {
+    noteEl.textContent = '---'; noteEl.classList.add('idle'); fEl.innerHTML = '&nbsp;';
+  } else {
+    noteEl.textContent = NAMES[(m % 12)] + (Math.floor(m / 12) - 1); noteEl.classList.remove('idle');
+    fEl.textContent = freqOf(m).toFixed(1) + ' HZ';
+  }
+  if (m === current) return;
+  current = m;
+  if (m === null) { sendLine('S'); soundOff(); }
+  else { const f = Math.round(freqOf(m)); sendLine('T ' + f); soundOn(freqOf(m)); }
+}
+
+/* ---------- local sound ---------- */
+let actx = null, voice = null, localOn = true, userToggled = false;
+function ensureAudio() {
+  if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); }
+  if (actx && actx.state === 'suspended') actx.resume();
+}
+function soundOn(f) {
+  if (!localOn || !actx) return;
+  const t = actx.currentTime;
+  if (!voice) {
+    const osc = actx.createOscillator(), g = actx.createGain();
+    osc.type = 'square'; osc.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.08, t + 0.008);
+    osc.connect(g); g.connect(actx.destination); osc.start(t);
+    voice = {osc, g};
+  } else {
+    voice.osc.frequency.cancelScheduledValues(t);
+    voice.osc.frequency.setValueAtTime(f, t);
+  }
+}
+function soundOff() {
+  if (!voice || !actx) return;
+  const v = voice, t = actx.currentTime; voice = null;
+  v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(v.g.gain.value, t);
+  v.g.gain.linearRampToValueAtTime(0, t + 0.02);
+  v.osc.stop(t + 0.04);
+}
+function setLocal(on) {
+  localOn = on;
+  $('btn-snd').textContent = 'LOCAL SOUND: ' + (on ? 'ON' : 'OFF');
+  if (!on) soundOff(); else if (current !== null) { ensureAudio(); soundOn(freqOf(current)); }
+}
+$('btn-snd').addEventListener('click', () => { userToggled = true; ensureAudio(); setLocal(!localOn); });
+
+/* ---------- log ---------- */
+const logEl = $('log');
+function log(msg, err) {
+  const d = document.createElement('div'); d.textContent = msg; if (err) d.className = 'err';
+  logEl.appendChild(d);
+  while (logEl.children.length > 6) logEl.removeChild(logEl.firstChild);
+}
+
+/* ---------- web serial ---------- */
+const hasSerial = 'serial' in navigator;
+let port = null, writer = null, chain = Promise.resolve();
+const enc = new TextEncoder();
+function setLink(on) {
+  const l = $('link'); l.textContent = on ? 'ONLINE' : 'OFFLINE'; l.classList.toggle('off', !on);
+  $('btn-conn').textContent = on ? 'DISCONNECT' : 'CONNECT MICRO:BIT';
+}
+function sendLine(line) {
+  log('> ' + line);
+  if (!writer) return;
+  const w = writer;
+  chain = chain.then(() => w.write(enc.encode(line + '\n'))).catch(e => { log('TX ERROR: ' + (e && e.message || e), true); goOffline(); });
+}
+function goOffline() {
+  const p = port; port = null; writer = null; setLink(false);
+  if (!userToggled) setLocal(true);
+  if (p) { try { p.close().catch(() => {}); } catch (e) {} }
+}
+async function connect() {
+  try {
+    const p = await navigator.serial.requestPort({filters: [{usbVendorId: 0x0D28}]});
+    await p.open({baudRate: 115200});
+    port = p; writer = p.writable.getWriter(); chain = Promise.resolve();
+    setLink(true); log('LINK ESTABLISHED');
+    if (!userToggled) setLocal(false);
+    if (current !== null) sendLine('T ' + Math.round(freqOf(current)));
+  } catch (e) {
+    if (e && e.name === 'NotFoundError') log('NO DEVICE SELECTED', true);
+    else log('CONNECT ERROR: ' + (e && e.message || e), true);
+    port = null; writer = null; setLink(false);
+  }
+}
+async function disconnect() {
+  const p = port, w = writer;
+  if (!p) return;
+  try {
+    chain = chain.then(() => w.write(enc.encode('S\n'))).catch(() => {});
+    log('> S'); await chain;
+    writer = null; port = null;
+    try { w.releaseLock(); } catch (e) {}
+    await p.close();
+  } catch (e) { log('DISCONNECT ERROR: ' + (e && e.message || e), true); }
+  writer = null; port = null; setLink(false);
+  if (!userToggled) setLocal(true);
+  log('LINK CLOSED');
+}
+if (!hasSerial) {
+  $('nosupport').classList.remove('hidden'); $('btn-conn').disabled = true;
+} else {
+  $('btn-conn').addEventListener('click', () => { ensureAudio(); (port ? disconnect() : connect()); });
+  navigator.serial.addEventListener('disconnect', e => {
+    if (port && e.target === port) { log('DEVICE DISCONNECTED', true); goOffline(); }
+  });
+}
+
+/* ---------- help ---------- */
+$('code').textContent = MB_CODE;
+const helpEl = $('help');
+function helpOpen(o) { helpEl.classList.toggle('hidden', !o); if (o) releaseAll(); }
+$('btn-help').addEventListener('click', () => helpOpen(true));
+$('btn-close').addEventListener('click', () => helpOpen(false));
+$('btn-copy').addEventListener('click', async () => {
+  const b = $('btn-copy');
+  try { await navigator.clipboard.writeText(MB_CODE); b.textContent = 'COPIED'; }
+  catch (e) { b.textContent = 'COPY FAILED'; }
+  setTimeout(() => b.textContent = 'COPY CODE', 1500);
+});
+
+/* ---------- keyboard ---------- */
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'Escape' && !helpEl.classList.contains('hidden')) { helpOpen(false); return; }
+  if (!helpEl.classList.contains('hidden')) return;
+  const k = BY_CODE[e.code];
+  if (k) { e.preventDefault(); if (e.repeat) return; ensureAudio(); press('k' + e.code, k); return; }
+  if (e.code === 'KeyZ' || e.code === 'KeyX') {
+    e.preventDefault(); if (e.repeat) return;
+    octave = Math.max(OCT_MIN, Math.min(OCT_MAX, octave + (e.code === 'KeyX' ? 1 : -1)));
+    updateLabels();
+  }
+});
+addEventListener('keyup', e => { if (BY_CODE[e.code]) release('k' + e.code); });
+addEventListener('blur', releaseAll);
+
+updateLabels(); setLocal(true); setLink(false);
+log('READY');
+</script>
+
+<script>
+// D.A.G.A.G.: körs sidan från Pin (/meep/) spelar Pins egen micro:bit tonerna. Sidan säger till Pin var 5:e s
+// att M.E.E.P. är öppet (micro:biten går till musikläget) och skickar varje ton till /meep/note. En hållen ton
+// skickas om var 2:a s, annars tystnar micro:biten efter 5 s. Öppnad som fil händer ingenting.
+(function () {
+  if (location.protocol === "file:" || location.pathname.indexOf("/meep") !== 0) return;
+  var H = {"Content-Type": "application/json", "X-Dagag": "1"};
+  var onPin = false, held = 0;
+  function showPin(on) {
+    onPin = on;
+    var l = document.getElementById("link");
+    if (!l || (typeof writer !== "undefined" && writer)) return;  // egen micro:bit via USB går före
+    l.textContent = on ? "PIN" : "OFFLINE";
+    l.classList.toggle("off", !on);
+  }
+  function note(hz) {
+    fetch("/meep/note", {method: "POST", headers: H, body: JSON.stringify({hz: hz}), keepalive: true})
+      .catch(function () {});
+  }
+  function pulse() {
+    if (document.visibilityState !== "visible") return;
+    fetch("/meep/active", {method: "POST", headers: H})
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var was = onPin; showPin(!!j.shown);
+        if (onPin && !was) log("PIN MICRO:BIT READY");
+      })
+      .catch(function () { showPin(false); });
+  }
+  var original = sendLine;
+  sendLine = function (line) {
+    original(line);
+    if (line === "S") { held = 0; note(0); }
+    else if (line.indexOf("T ") === 0) { held = parseInt(line.slice(2), 10) || 0; note(held); }
+  };
+  setInterval(function () { if (held > 0) note(held); }, 2000);
+  setInterval(pulse, 5000);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") pulse(); else { held = 0; note(0); }
+  });
+  addEventListener("pagehide", function () { held = 0; note(0); });
+  var ns = document.getElementById("nosupport");
+  if (ns) ns.textContent = "PINS MICRO:BIT SPELAR TONERNA. CONNECT GÄLLER EN EGEN MICRO:BIT I DATORN OCH KRÄVER EN SÄKER SIDA.";
+  pulse();
+})();
+</script>
+</body>
+</html>

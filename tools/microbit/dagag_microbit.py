@@ -4,16 +4,25 @@
 # Pin skickar en rad i taget över USB (115200 baud), t.ex.:
 #   S:nolink  S:link  S:running  S:ok  S:degraded  S:failed:DHCP
 #   S:export  S:exportdone  S:exportfail  S:pcwait
+#   S:game  (någon spelar Mycel: Konami-koden rullar)  S:gym  (G.Y.M.-pass: skaka = räkna hopp)
+#   S:music  (M.E.E.P.-pianot är öppet: en ton visas som notsymbol)
+#   N:440              (spela en ton, hz 20-20000; den ljuder tills nästa N. N:0 = tyst)
 #   T:valfri text      (rullar texten en gång)
-#   IP:172.29.41.18    (sparas, visas när du trycker B)
+#   IP:172.16.16.18    (sparas, visas när du trycker B)
 #   PING               (micro:bit svarar PONG)
 # micro:bit skickar tillbaka: HELLO DAGAG-MB 1, BTN:A, BTN:B, BTN:AB
 # Knapparna kan bara be Pin att testa igen eller visa info. De ändrar aldrig något.
 # Håll in A+B i 2 sekunder: ljud av/på (bara på micro:biten).
+# I G.Y.M.-läget tränar micro:biten med dig: skaka = ett hopp till, A = nollställ, B = knäböj, A+B = hopp.
+# Då skickas knapparna inte till Pin.
+# Pianot (S:music + N:<hz>) spelas även när ljudet är avstängt med A+B: avstängningen gäller bara statusljuden.
+# Knapparna fungerar som vanligt i musikläget. Hör micro:biten inget N på 5 s tystnar tonen (sidan skickar om
+# den hållna tonen var 2:a sekund).
 
 from microbit import *
 import audio
 import math
+import music
 
 # ---------------------------------------------------------------- LJUD (Game Boy-stil)
 # Ändra fritt här. ton("C5", ms) = fyrkantsvåg, arp([...]) = snabbt ackord, paus(ms) = tyst.
@@ -62,9 +71,13 @@ LJUD_FEL = [ton("C5", 320, till="C3", avtona=True),
             SE(freq_start=800, freq_end=200, duration=90, vol_start=150, vol_end=0, waveform=SE.WAVEFORM_NOISE)]
 LJUD_EXPORT_KLAR = arp(["C5", "G5", "C6", "E6", "G6"], 30) + [ton("C7", 150, avtona=True)]
 LJUD_BLIP = [ton("E6", 25, vol=120)]
+LJUD_SPEL = arp(["E5", "E5", "C5", "E5", "G5"], 45) + [ton("G4", 120, avtona=True)]   # någon börjar spela
+LJUD_HOPP = [ton("C6", 30, vol=120), ton("G6", 40, vol=120)]                      # ett hopp till
 # --------------------------------------------------------------------------------
 
 mute = False
+ton_pa = False      # musikläget: en ton ljuder just nu
+sista_not = 0       # när senaste N: kom (running_time)
 
 
 def spela(ljud):
@@ -81,8 +94,32 @@ FAIL = Image.NO
 WARN = Image("00900:00900:00900:00000:00900")
 PC = Image("99999:90009:99999:00900:09990")
 DOWN = Image.ARROW_S
-# Snurra för "testet pågår": en lysande prick som går runt kanten
-RING = [(1, 0), (2, 0), (3, 0), (4, 1), (4, 2), (4, 3), (3, 4), (2, 4), (1, 4), (0, 3), (0, 2), (0, 1)]
+FRAGA = Image("09990:00009:00990:00000:00900")   # frågetecken: väntar på Pin
+LEDSEN = Image("09090:09090:00000:09990:90009")  # ledsen gubbe: ingen kabel
+# G.Y.M.: gubben som hoppar och gör knäböj
+HOPP1 = Image("90909:09990:00900:09090:90009")
+HOPP2 = Image("00900:09990:90909:09090:09090")
+KNA1 = Image("00000:90000:09900:09090:90009")
+KNA2 = Image("00000:00000:90000:09990:90009")
+
+
+def banderoll(bilder):
+    # lägger 5x5-bilder bredvid varandra med en tom kolumn emellan, plus 5 tomma kolumner sist
+    bred = len(bilder) * 6 + 5
+    ut = Image(bred, 5)
+    for i, bild in enumerate(bilder):
+        for y in range(5):
+            for x in range(5):
+                ut.set_pixel(i * 6 + x, y, bild.get_pixel(x, y))
+    return ut
+
+
+# Konami-koden: upp upp ner ner vänster höger vänster höger B A
+BOKST_B = Image("99900:90090:99900:90090:99900")
+BOKST_A = Image("09900:90090:99990:90090:90090")
+U, N, V, H = Image.ARROW_N, Image.ARROW_S, Image.ARROW_W, Image.ARROW_E
+KONAMI = banderoll([U, U, N, N, V, H, V, H, BOKST_B, BOKST_A])
+KONAMI_STEG_MS = 110   # tid per kolumn när banderollen rullar
 
 state = "nolink"
 reason = ""
@@ -115,6 +152,8 @@ def set_state(new, why=""):
     reason = why
     if not changed:
         return
+    if state == "music":
+        tysta_ton()
     state, frame = new, 0
     state_t0 = running_time()
     # efter ett test: trudelutten först, sedan resultatet
@@ -128,9 +167,9 @@ def set_state(new, why=""):
     elif new == "failed":
         display.show(FAIL)
         spela(klar + LJUD_FEL)
-        # X:et blinkar tre gånger (animate), sedan rullar orsaken
+        # X:et pulserar tre andetag (animate), sedan rullar orsaken
         if why:
-            pending = (running_time() + FAIL_BLINK_MS + 200, why)
+            pending = (running_time() + PULS_MS + 200, why)
     elif new == "exportdone":
         display.show(OK)
         spela(LJUD_EXPORT_KLAR)
@@ -142,9 +181,41 @@ def set_state(new, why=""):
         spela(LJUD_BLIP)
     elif new == "export":
         display.show(DOWN)
+    elif new == "game":
+        spela(LJUD_SPEL)
+    elif new == "gym":
+        display.show(HOPP1)
+        spela(LJUD_BLIP)
+    elif new == "music":
+        audio.stop()
+        display.show(Image.MUSIC_QUAVER)
+        spela(LJUD_BLIP)
     else:
         audio.stop()
         display.clear()
+
+
+def tysta_ton():
+    global ton_pa
+    music.stop()
+    ton_pa = False
+
+
+def spela_not(text):
+    global ton_pa, sista_not
+    try:
+        f = int(text)
+    except Exception:
+        return
+    if state != "music":
+        return
+    if f <= 0:
+        tysta_ton()
+    else:
+        f = max(20, min(20000, f))
+        music.pitch(f, duration=-1, wait=False)
+        ton_pa = True
+        sista_not = running_time()
 
 
 def handle(line):
@@ -155,15 +226,16 @@ def handle(line):
     elif line.startswith("S:"):
         parts = line[2:].split(":", 1)
         set_state(parts[0], parts[1] if len(parts) > 1 else "")
+    elif line.startswith("N:"):
+        spela_not(line[2:])
     elif line.startswith("T:"):
         scroll(line[2:])
     elif line.startswith("IP:"):
         ip = line[3:]
 
 
-FAIL_BLINK_MS = 1800   # tre blinkningar: 300 ms på, 300 ms av
-SPIN_STEP_MS = 90      # snurran: tid per steg runt kanten (12 steg = ett varv)
-SVANS = (9, 6, 3, 1)   # ljusstyrka på huvudet och svansen bakom det
+ANDETAG_MS = 1400      # ett lugnt andetag när en bild pulserar
+PULS_MS = 3 * ANDETAG_MS   # bocken, utropet och krysset pulserar tre andetag och står sedan still
 
 
 def visa_med_styrka(bild, b):
@@ -173,64 +245,104 @@ def visa_med_styrka(bild, b):
             display.set_pixel(x, y, b if bild.get_pixel(x, y) else 0)
 
 
+def andas(bild, el, minst=1):
+    # bilden tonar upp och ner, ett andetag per ANDETAG_MS
+    b = int(round(5 + 4 * math.cos(2 * math.pi * el / ANDETAG_MS)))
+    visa_med_styrka(bild, max(minst, min(9, b)))
+
+
+def puls(bild, el):
+    # tre andetag, sedan står bilden still
+    if el < PULS_MS:
+        andas(bild, el)
+    else:
+        display.show(bild)
+
+
+def ringar(frame):
+    # ringar på vattnet som växer utåt från mitten
+    t = frame % 20
+    r = t * 0.35
+    for y in range(5):
+        for x in range(5):
+            d = math.sqrt((x - 2) ** 2 + (y - 2) ** 2)
+            b = (9 - abs(d - r) * 9) * max(0, 1 - r / 3.2)
+            display.set_pixel(x, y, max(0, min(9, int(b))))
+
+
+def vag(frame):
+    # en liten våg som guppar sakta från sida till sida
+    display.clear()
+    fas = frame / 3
+    for x in range(5):
+        y = 2 + int(round(math.sin(fas + x * 1.2) * 1.4))
+        display.set_pixel(x, max(0, min(4, y)), 6)
+        if y + 1 <= 4:
+            display.set_pixel(x, y + 1, 2)
+
+
 def animate(now):
     """Körs ungefär var 40:e ms. Allt räknas från klockan, så ett hack i loopen syns aldrig som ett hopp."""
     global frame
     el = now - state_t0
     frame = el // 100
     if state == "running":
-        # mjuk snurra: huvudet tonar in på nästa pixel medan svansen tonar ut, varvet går runt utan skarv
-        pos = (el / SPIN_STEP_MS) % len(RING)
-        i = int(pos)
-        f = pos - i
-        n = len(RING)
-        ljus = [0] * n
-        for k, b in enumerate(SVANS):
-            ljus[(i - k) % n] = max(ljus[(i - k) % n], int(round(b - (b - (SVANS[k + 1] if k + 1 < len(SVANS) else 0)) * f)))
-        ljus[(i + 1) % n] = max(ljus[(i + 1) % n], int(round(9 * f)))
-        display.clear()
-        for k in range(n):
-            if ljus[k]:
-                x, y = RING[k]
-                display.set_pixel(x, y, ljus[k])
+        # testet pågår: ringar som sprids från mitten (tänkemelodin spelas samtidigt)
+        ringar(frame)
+    elif state == "ok":
+        # bocken pulserar tre lugna andetag och står sedan still
+        puls(OK, el)
     elif state == "degraded":
-        # utropstecknet pulserar tre lugna andetag (1,4 s vardera) och står sedan still
-        if el < 3 * 1400:
-            b = int(round(5 + 4 * math.cos(2 * math.pi * el / 1400)))
-            visa_med_styrka(WARN, max(1, min(9, b)))
-        else:
-            display.show(WARN)
+        # utropstecknet pulserar tre lugna andetag och står sedan still
+        puls(WARN, el)
     elif state == "failed":
-        # först blinkar X:et tre gånger, sedan står det still (orsaken rullar emellan)
-        if el < FAIL_BLINK_MS:
-            display.show(FAIL if (el // 300) % 2 == 0 else Image())
-        else:
-            display.show(FAIL)
+        # krysset pulserar tre andetag och står sedan still (orsaken rullar efter pulsen)
+        puls(FAIL, el)
     elif state == "nolink":
-        # ingen kabel: en droppe i mitten som andas (tonar upp och ner), Pin lever
-        b = int(4.5 + 4.5 * math.sin(frame / 3.2))
-        display.clear()
-        display.set_pixel(2, 2, max(1, min(9, b)))
+        # ingen kabel: en ledsen gubbe som andas, Pin lever
+        andas(LEDSEN, el, minst=2)
     elif state == "link":
-        # kontakt med nätverk eller dator: ringar på vattnet som växer utåt
-        t = frame % 20
-        r = t * 0.35
-        for y in range(5):
-            for x in range(5):
-                d = math.sqrt((x - 2) ** 2 + (y - 2) ** 2)
-                b = (9 - abs(d - r) * 9) * max(0, 1 - r / 3.2)
-                display.set_pixel(x, y, max(0, min(9, int(b))))
+        # kontakt med nätverk eller dator, inget pågår: vågen
+        vag(frame)
     elif state == "export":
         display.show(DOWN if frame % 10 < 7 else Image())
+    elif state == "game":
+        # Konami-koden rullar förbi som en banderoll, om och om igen
+        x = (el // KONAMI_STEG_MS) % (KONAMI.width() - 4)
+        display.show(KONAMI.crop(x, 0, 5, 5))
+    elif state == "gym":
+        # gubben hoppar i lugn takt medan passet pågår
+        display.show(HOPP1 if (el // 600) % 2 == 0 else HOPP2)
+    elif state == "music":
+        # pianot är öppet: noter när en ton ljuder, annars en lugn enkel not som andas
+        if ton_pa:
+            display.show(Image.MUSIC_QUAVERS)
+        else:
+            andas(Image.MUSIC_QUAVER, el)
     elif state == "unknown":
-        # en liten våg som guppar sakta: micro:biten väntar på Pin
-        display.clear()
-        fas = frame / 3
-        for x in range(5):
-            y = 2 + int(round(math.sin(fas + x * 1.2) * 1.4))
-            display.set_pixel(x, max(0, min(4, y)), 6)
-            if y + 1 <= 4:
-                display.set_pixel(x, y + 1, 2)
+        # ett frågetecken som pulserar: micro:biten väntar på Pin
+        andas(FRAGA, el)
+
+
+hopp = 0   # G.Y.M.: antal hopp (skakningar), nollställs med A
+
+
+def visa_ruta(bilder, ms=400):
+    for bild in bilder:
+        display.show(bild)
+        sleep(ms)
+
+
+def gym_hopp():
+    global hopp
+    hopp += 1
+    spela(LJUD_HOPP)
+    if hopp < 10:
+        display.show(hopp)
+        sleep(400)
+    else:
+        display.scroll(str(hopp), delay=70)
+    visa_ruta([HOPP1, HOPP2])
 
 
 send("HELLO DAGAG-MB 1")
@@ -255,6 +367,10 @@ while True:
             if len(buf) > 200:
                 buf = ""
 
+    # G.Y.M.: varje skakning är ett hopp till
+    if state == "gym" and accelerometer.was_gesture("shake"):
+        gym_hopp()
+
     # knappar
     a, b = button_a.was_pressed(), button_b.was_pressed()
     if (a and b) or (button_a.is_pressed() and button_b.is_pressed()):
@@ -267,10 +383,19 @@ while True:
             scroll("tyst" if mute else "ljud")
             if not mute:
                 spela(LJUD_BLIP)
+        elif state == "gym":
+            visa_ruta([HOPP1, HOPP2])   # A+B i G.Y.M.: hopp
         else:
             send("BTN:AB")
         button_a.was_pressed()
         button_b.was_pressed()
+    elif a and state == "gym":
+        hopp = 0                       # A i G.Y.M.: nollställ
+        display.show(0)
+        spela(LJUD_BLIP)
+        sleep(400)
+    elif b and state == "gym":
+        visa_ruta([KNA1, KNA2])        # B i G.Y.M.: knäböj
     elif a:
         send("BTN:A")
     elif b:
@@ -280,11 +405,17 @@ while True:
         else:
             scroll("ingen IP")
 
-    # hör vi inget från Pin på 30 s: tillbaka till vågen
+    # hör vi inget från Pin på 30 s: tillbaka till frågetecknet
     if running_time() - last_msg > 30000 and state != "unknown":
+        if state == "music":
+            tysta_ton()
         state = "unknown"
         audio.stop()
         display.clear()
+
+    # pianot: tystnar tonen om sidan slutat skicka om den hållna tonen
+    if ton_pa and running_time() - sista_not > 5000:
+        tysta_ton()
 
     # tänkemelodin går runt så länge testet pågår
     if state == "running" and not mute and not audio.is_playing():

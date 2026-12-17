@@ -348,7 +348,13 @@
     try { history.replaceState(null, "", "?seed=" + S.runSeed + (DEBUG ? "&debug=1" : "")); } catch (e) { /* ignoreras */ }
     setupLevel(1, true);
   }
-  function start() { newRun(S.runSeed); S.mode = "play"; }
+  function start() { newRun(S.runSeed); S.mode = "play"; pulse(); }
+  // Medan någon spelar: en puls var 5:e s, så visar Pins lampa och micro:bit att spelet pågår (micro:biten rullar Konami-koden).
+  function pulse() {
+    if (S.mode !== "play" || document.visibilityState !== "visible") return;
+    fetch("/spel/active", { method: "POST", headers: { "X-Dagag": "1" } }).catch(function () {});
+  }
+  setInterval(pulse, 5000);
   function restartLevel() { postRun(S.level - 1); S.score = S.scoreStart; setupLevel(S.level, false); S.mode = "play"; toast("Samma bana igen", 1000); }
   // Rekordet skickas när en nivå är klar och när man startar om (N/R). Fel ignoreras tyst.
   function postRun(levels) {

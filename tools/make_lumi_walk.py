@@ -1,4 +1,4 @@
-"""Lumis gångcykel som pixelsprites: kroppen från originalritningen (tools/lumi-walk-original.png, ruta 0),
+"""Lumis gångcykel som pixelsprites: kroppen från Jonathans ritning (tools/lumi-walk-original.png, ruta 0),
 tjocka ben och kängor med häl. Rörelsen följer hans referens-gif: hälen i först (tårna upp), kroppen sjunker
 när foten tar i och lyfts när benen passerar, bakre foten trycker ifrån på tårna och svingar fram.
 Kör: python3 tools/make_lumi_walk.py tools/lumi-walk-original.png dagag/web/static/spel/lumi-walk.png"""

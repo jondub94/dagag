@@ -81,7 +81,7 @@ def _thread_spawn(fn: Callable[[], None]) -> None:
 
 
 class FieldWatcher:
-    def __init__(self, *, interface: str = "eth0", led=None, microbit=None,
+    def __init__(self, *, interface: str = "eth0", led=None, microbit=None, notes=None,
                  clock: Callable[[], float] = time.monotonic,
                  sleep: Callable[[float], None] = time.sleep,
                  carrier: Callable[[], bool | None] | None = None,
@@ -93,6 +93,7 @@ class FieldWatcher:
                  lock_retry_s: float = LOCK_RETRY_S):
         self.interface = interface
         self.led, self.microbit = led, microbit
+        self.notes = notes  # tonkanalen från M.E.E.P. (dagag/field/notes.py), eller None
         self._clock, self._sleep = clock, sleep
         self._carrier_fn = carrier or (lambda: sysfs.link_info(interface)["carrier"])
         self._addresses, self._run_diagnosis, self._spawn = addresses, run_diagnosis, spawn
@@ -305,8 +306,19 @@ class FieldWatcher:
         self._take_outcome(now)
         self._maybe_start(now)
         self._render(now)
+        self._forward_notes()
         if self.microbit is not None:
             self.microbit.poll()
+
+    def _forward_notes(self) -> None:
+        """M.E.E.P.: toner går till micro:biten bara medan den är i musikläget. Annars kastas de."""
+        if self.notes is None:
+            return
+        tones = self.notes.drain()
+        if not tones or self.microbit is None or self._shown is None or self._shown[0] != "music":
+            return
+        for hz in tones:
+            self.microbit.send_note(hz)
 
     def run(self, stop: Callable[[], bool]) -> None:
         """Kör tills `stop()` är sann. Återställer LED-triggern och stänger micro:biten vid avslut."""
@@ -314,11 +326,18 @@ class FieldWatcher:
             self.led.open()
             self.led.set_mode("running")  # CONTRACT 9 punkt 1
             self.led.start()
+        if self.notes is not None:
+            self.notes.open()
         try:
             while not stop():
                 self.step()
-                self._sleep(self._tick_s)
+                if self.notes is not None and self.notes.is_open:
+                    self.notes.wait(self._tick_s)  # vaknar direkt när en ton kommer
+                else:
+                    self._sleep(self._tick_s)
         finally:
+            if self.notes is not None:
+                self.notes.close()
             if self.microbit is not None:
                 self.microbit.close()
             if self.led is not None:
@@ -350,7 +369,10 @@ def main() -> int:
 
     signal.signal(signal.SIGTERM, on_signal)
     signal.signal(signal.SIGINT, on_signal)
-    watcher = FieldWatcher(interface=_interface_from_settings(), led=led_mod.ActLed(), microbit=mb_mod.MicrobitLink())
+    from dagag.field import notes as notes_mod
+
+    watcher = FieldWatcher(interface=_interface_from_settings(), led=led_mod.ActLed(), microbit=mb_mod.MicrobitLink(),
+                           notes=notes_mod.NoteInbox())
     log.info("fältläget startar på %s", watcher.interface)
     watcher.run(stop.is_set)
     return 0

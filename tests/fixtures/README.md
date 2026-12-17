@@ -3,7 +3,7 @@
 ## real/lease/
 Riktig output från Pin (Raspbian trixie) på ett fungerande uttag med DHCP, tagen med `deploy/capture-fixtures.sh lease`.
 Anonymiserad: värdnamnet är `TEST-PC` och MAC-adresser ligger i dokumentationsintervallet `00:00:5e:00:53:xx`.
-IP-adresser (172.29.41.x, publika resolvers) är oförändrade.
+IP-adresser (172.16.16.x, publika resolvers) är oförändrade.
 
 ## synthetic_* (har ingen riktig motsvarighet än)
 Alla nedan: ersätts med riktig output när scenariot fångats (deploy/capture-fixtures.sh apipa|nocarrier).

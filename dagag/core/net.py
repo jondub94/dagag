@@ -51,3 +51,33 @@ def tcp_connect(host: str, port: int, timeout_s: float = 3.0) -> ExecResult:
         return done(False, f"error: {exc.strerror or exc}")
     finally:
         sock.close()
+
+
+# --- lokala unix-datagram (tonkanalen M.E.E.P. -> fältläget, dagag/field/notes.py) ----------------------------
+# Bara inom lådan: en sökväg i /run/dagag, aldrig nätverket. Samlade här så att socket bara importeras i den här filen.
+
+def unix_dgram_send(sock_path: str, data: bytes) -> bool:
+    """Skickar ett datagram till en lokal unix-socket utan att vänta. False om ingen lyssnar. Kastar aldrig."""
+    sock = None
+    try:
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+        sock.setblocking(False)
+        sock.sendto(data, sock_path)
+        return True
+    except OSError:
+        return False
+    finally:
+        if sock is not None:
+            sock.close()
+
+
+def unix_dgram_bind(sock_path: str) -> socket.socket:
+    """En icke-blockerande unix-datagramsocket bunden till sock_path. Kastar OSError om det inte går."""
+    sock = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+    try:
+        sock.setblocking(False)
+        sock.bind(sock_path)
+    except OSError:
+        sock.close()
+        raise
+    return sock

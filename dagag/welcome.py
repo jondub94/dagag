@@ -8,13 +8,15 @@ får skriva till databasen eller skapa filer i DATA_DIR (SQLite öppnas skrivsky
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import re
 from datetime import datetime
 
 SERVICES = (("webb", "dagag-web"), ("fältläge", "dagag-field"))
 PORT = 8080
-PAGES = (("Datorläget", "pc"), ("Manualen", "manual"), ("Poseditorn", "poser"), ("Spelet Mycel", "spel"))
+PAGES = (("Startsidan", ""), ("Datorläget", "pc"), ("Manualen", "manual"), ("Poseditorn", "poser"), ("Spelet Mycel", "spel"), ("G.Y.M.", "gym"),
+         ("M.E.E.P.", "meep"), ("U.P.L.I.N.K.", "uplink"))
 COMMANDS = (("dagag status", "läge, länk och adresser"),
             ("dagag diagnose network", "kör nätverkstestet"),
             ("dagag runs list", "senaste körningarna"),
@@ -24,6 +26,13 @@ _IFACE_RE = re.compile(r"^[a-zA-Z0-9_.-]{1,15}$")
 
 # --- insamling (allt fail-soft) -----------------------------------------------------------------
 
+
+
+def _is_link_local(ip: str) -> bool:
+    try:
+        return ipaddress.ip_address(ip).is_link_local
+    except ValueError:
+        return False
 
 def _soft(fn, *a):
     try:
@@ -208,8 +217,16 @@ def render(data: dict, color: bool = False, now: datetime | None = None) -> str:
     lines.append("  I webbläsaren (direktkabel)")
     for label, page in PAGES:
         lines.append(f"    {dim(label.ljust(14))}http://dagag.local:{PORT}/{page}")
-    if ip:
+    if ip and _is_link_local(ip):
         lines.append(dim(f"    eller http://{ip}:{PORT}/…"))
+    elif ip:
+        # Pin sitter i ett vanligt nät: manualen, Mycel och G.Y.M. öppna, resten efter inloggning
+        lines.append("")
+        lines.append(f"  I nätverket ({ip})")
+        lines.append(f"    {dim('Startsidan'.ljust(14))}http://{ip}:{PORT}/")
+        lines.append(f"    {dim('Öppet'.ljust(14))}/manual /spel /gym /meep /uplink")
+        lines.append(f"    {dim('Logga in'.ljust(14))}http://{ip}:{PORT}/login  (poser, pc)")
+        lines.append(dim("    Lösenord: sudo dagag web password"))
     lines.append("")
 
     lines.append("  Här i terminalen")

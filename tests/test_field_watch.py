@@ -18,7 +18,7 @@ from dagag.field.led import ActLed
 from dagag.field.watch import FieldWatcher
 from tests.fakes import FakeClock
 
-LEASE = {"ipv4": [{"address": "172.29.41.18", "prefixlen": 24, "link_local": False}],
+LEASE = {"ipv4": [{"address": "172.16.16.18", "prefixlen": 24, "link_local": False}],
          "has_lease": True, "link_local_only": False}
 APIPA = {"ipv4": [{"address": "169.254.100.27", "prefixlen": 16, "link_local": True}],
          "has_lease": False, "link_local_only": True}
@@ -416,7 +416,7 @@ def test_other_buttons_do_nothing(rig):
 
 def test_microbit_gets_routable_ip(rig):
     rig.advance(1)
-    assert rig.mb.ips[0] == "172.29.41.18"
+    assert rig.mb.ips[0] == "172.16.16.18"
 
 
 def test_microbit_gets_link_local_ip_when_nothing_else(rig):
@@ -428,7 +428,7 @@ def test_microbit_gets_link_local_ip_when_nothing_else(rig):
 def test_routable_ip_preferred_over_link_local(rig):
     rig.addrs = {"ipv4": APIPA["ipv4"] + LEASE["ipv4"], "has_lease": True, "link_local_only": False}
     rig.advance(1)
-    assert rig.mb.ips[0] == "172.29.41.18"
+    assert rig.mb.ips[0] == "172.16.16.18"
 
 
 def test_no_ip_sent_without_carrier_or_connection(rig):
@@ -602,10 +602,10 @@ def test_watcher_with_real_microbit_link_over_pty(clock, dagag_env):
         r.advance(6)
         lines = port.lines()
         assert lines[0] == "PING"
-        assert "S:failed:DHCP" in lines and "IP:172.29.41.18" in lines
+        assert "S:failed:DHCP" in lines and "IP:172.16.16.18" in lines
         port.say("HELLO DAGAG-MB 1\n")
         r.advance(0.3)
-        assert port.lines() == ["S:failed:DHCP", "IP:172.29.41.18"]
+        assert port.lines() == ["S:failed:DHCP", "IP:172.16.16.18"]
         port.say("BTN:A\n")
         r.advance(1)
         assert [t for _, t in r.calls] == ["field", "button"]
